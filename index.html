@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Ruokapäiväkirja</title>
+<meta name="claude:search" content="Suomenkielinen ruokapäiväkirja puhelimelle. Kirjaat valmistamasi ruoan ainekset ja valmiin erän painon, sitten syömäsi annokset grammoina, ja sovellus laskee kalorit ja makrot (proteiini, rasva, hiilihydraatit, kuitu) päivän tavoitteisiin verrattuna. Tiedot tallentuvat laitteelle; sisältää varmuuskopioinnin. Muistuttaa kalorilaskuria tai makrojen seurantasovellusta.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ruokapäiväkirja">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#1c2420;--mute:#66726b;--line:#e1e6e1;--acc:#166534;--acc2:#dcfce7;--warn:#b42318;--p:#2563eb;--f:#d97706;--c:#9333ea;--fi:#0d9488;--k:#166534}
+@media(prefers-color-scheme:dark){:root{--bg:#101512;--card:#1a211d;--ink:#e8efe9;--mute:#98a59d;--line:#2a332d;--acc:#4ade80;--acc2:#16301f;--warn:#f87171;--p:#60a5fa;--f:#fbbf24;--c:#c084fc;--fi:#2dd4bf;--k:#4ade80}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+#app{max-width:640px;margin:0 auto;padding:12px 14px}
+a{color:var(--acc)}h1{font-size:20px;margin:6px 0 10px}h2{font-size:16px;margin:18px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.mute{color:var(--mute);font-size:13px}.warn{color:var(--warn);font-size:13px}
+.row{display:flex;gap:8px;align-items:center}.sp{justify-content:space-between}.grow{flex:1;min-width:0}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 13px;cursor:pointer}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}@media(prefers-color-scheme:dark){button.pri{color:#06220f}}
+button.sm{padding:5px 9px;font-size:14px}button.ghost{border-color:transparent;background:transparent;color:var(--mute)}
+button.danger{color:var(--warn)}
+input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.nav button{flex:1;border:0;border-radius:0;background:transparent;padding:10px 2px 8px;font-size:12px;color:var(--mute)}
+.nav button b{display:block;font-size:20px;font-weight:400}.nav button.on{color:var(--acc)}
+.big{font-size:34px;font-weight:700;letter-spacing:-1px}
+.bar{height:9px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;border-radius:6px}
+.mac{margin:10px 0}.mac .row{font-size:14px}.over{color:var(--warn)}
+.item{padding:10px 0;border-top:1px solid var(--line)}.item:first-child{border-top:0}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--acc2);color:var(--acc);margin-left:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.chips button{padding:6px 11px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+#modal.on{display:flex}#sheet{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:#222;color:#fff;padding:9px 14px;border-radius:12px;z-index:20;display:none;font-size:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.erow{border-top:1px solid var(--line);padding:9px 0}.erow:first-child{border-top:0}
+.pill{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:6;font-size:12px;padding:3px 9px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--mute);display:none}.pill.err{color:var(--warn);border-color:var(--warn)}
+.banner{background:var(--acc2);color:var(--ink);border-radius:12px;padding:9px 12px;font-size:14px;margin:8px 0}
+</style>
+</head>
+<body>
+<div id="sy" class="pill" data-act="tab" data-t="asetukset"></div>
+<div id="app"></div>
+<nav class="nav" id="nav"></nav>
+<div id="modal"><div id="sheet"></div></div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ============ Apurit ============ */
+const $=(s,e=document)=>e.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
+const r0=n=>Math.round(n),r1=n=>(Math.round(n*10)/10).toString().replace('.',',');
+const todayStr=()=>new Date().toLocaleDateString('sv-SE');
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const WD=['su','ma','ti','ke','to','pe','la'];
+const fmtDate=d=>{const x=new Date(d+'T12:00:00');return `${WD[x.getDay()]} ${x.getDate()}.${x.getMonth()+1}.${x.getFullYear()}`};
+
+/* ============ Aloitusdata (ARVIOITA, per 100 g) ============ */
+// F(nimi, avainsanat, kcal, proteiini, rasva, imeytyvät hiilihydraatit, kuitu, {u: g/kpl, d: g/ml})
+const F=(n,kw,kcal,p,f,c,fi,o={})=>({n,kw,kcal,p,f,c,fi,...o,src:'arvio'});
+const SEED=[
+F('Naudan jauheliha 17 %','nauta nautajauheliha',227,17.5,17,0,0),
+F('Naudan jauheliha 10 %','nauta nautajauheliha',172,20,10,0,0),
+F('Naudan jauheliha 20 %','nauta nautajauheliha',245,17,20,0,0),
+F('Possun jauheliha 17 %','sika possu',217,16,17,0,0),
+F('Broilerin rintafilee raaka','kana kanan broileri',105,23,1.5,0,0),
+F('Broilerin koipireisi ilman nahkaa raaka','kana kanan broileri',130,19,6,0,0),
+F('Pekoni raaka','pekonia sika',320,14,29,0.5,0),
+F('Kinkkusuikale','kinkku',110,19,4,0.5,0),
+F('Lohi raaka','lohta kala',200,20,13,0,0),
+F('Tonnikala vedessä','tonnikalaa kala',105,24,1,0,0),
+F('Katkarapu','katkaravut',85,18,1,0,0),
+F('Kananmuna','muna munaa kananmunia',143,12.5,10,0.5,0,{u:55}),
+F('Voi','voita',745,0.6,82,0.7,0,{d:0.95}),
+F('Kerma 35 %','vispikerma',337,2.1,35,3,0,{d:1}),
+F('Ruokakerma 15 %','kerma',155,3,15,4,0,{d:1}),
+F('Smetana 28 %','',275,2.5,28,3,0,{d:1}),
+F('Kreikkalainen jogurtti 10 %','jogurtti',120,4,10,4,0,{d:1.05}),
+F('Tuorejuusto','philadelphia',340,6,33,4,0),
+F('Edam-juusto','juusto',330,26,25,0,0),
+F('Cheddar','juusto',400,25,33,0,0),
+F('Emmental','juusto',380,28,29,0,0),
+F('Mozzarella','juusto',250,18,19,1,0),
+F('Fetajuusto','feta',264,14,22,1.5,0),
+F('Parmesaani','juusto',400,36,28,0,0,{d:0.4}),
+F('Kukkakaali','',25,2,0.3,3,2),
+F('Parsakaali','',30,3,0.4,3.5,3),
+F('Kesäkurpitsa','',17,1.2,0.3,2.5,1),
+F('Pinaatti','',23,3,0.5,1.5,2),
+F('Kurkku','',13,0.7,0.2,2,0.7,{u:300}),
+F('Tomaatti','',20,1,0.2,3.5,1.2,{u:100}),
+F('Paprika punainen','',30,1,0.3,5,2,{u:150}),
+F('Sipuli','',36,1.1,0.1,7,1.7,{u:100}),
+F('Valkosipuli','',130,6,0.5,25,2,{u:4}),
+F('Jäävuorisalaatti','salaatti',14,0.9,0.1,2,1.2),
+F('Herkkusieni','sieni sieniä',25,3,0.3,0.5,1.5),
+F('Porkkana','',37,0.7,0.2,7,3,{u:80}),
+F('Avokado','',160,2,15,1.5,6,{u:150}),
+F('Peruna','',70,2,0.1,15,2,{u:80}),
+F('Oliiviöljy','öljy',900,0,100,0,0,{d:0.92}),
+F('Rypsiöljy','öljy',900,0,100,0,0,{d:0.92}),
+F('Kookosöljy','öljy',900,0,100,0,0,{d:0.92}),
+F('Majoneesi','',740,1,80,1,0,{d:0.9}),
+F('Kookosmaito (tölkki)','kookoskerma',180,1.8,18,2,0,{d:1}),
+F('Manteli','mantelit',610,21,53,4,12,{d:0.6}),
+F('Saksanpähkinä','pähkinä',690,15,65,3,6,{d:0.4}),
+F('Pekaanipähkinä','pähkinä',690,9,72,3,9,{d:0.4}),
+F('Macadamiapähkinä','pähkinä',750,8,76,5,8,{d:0.55}),
+F('Chiansiemen','',490,17,31,2,34,{d:0.6}),
+F('Pellavansiemen','',520,19,42,2,27,{d:0.65}),
+F('Maapähkinävoi','',620,25,50,8,6,{d:1}),
+F('Mustikka','',45,0.6,0.3,8,3,{d:0.5}),
+F('Vadelma','',40,1.2,0.5,4,6,{d:0.5}),
+F('Mansikka','',30,0.7,0.3,5,1.7,{d:0.5}),
+F('Tofu','',120,13,7,1,1),
+F('Riisi raaka','riisiä',350,7,0.6,77,1,{d:0.85}),
+F('Pasta raaka','spagetti makaroni',350,12,1.5,69,3,{d:0.4}),
+F('Kaurahiutale','kaura puuro',370,13,7,56,10,{d:0.35}),
+F('Erytritoli','sokeri makeutusaine',0,0,0,0,0,{d:0.8}),
+F('Vesi','',0,0,0,0,0,{d:1}),
+].map((x,i)=>({id:'s'+i,...x}));
+
+/* ============ Tila ============ */
+const KEY='rpk_state_v1';
+let S, memOnly=false;
+const DEF_GOALS={kcal:2000,pPct:25,fPct:70,cPct:5,fiber:25};
+function fresh(){return{v:1,foods:SEED.map(x=>({...x})),recipes:[],log:[],goals:{...DEF_GOALS},meta:{lastExport:null,lastFood:{}}}}
+function load(){
+  syLoad();
+  try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){memOnly=true}
+  if(!S||!S.foods){S=fresh()}
+  S.goals=Object.assign({},DEF_GOALS,S.goals);S.meta=S.meta||{lastExport:null,lastFood:{}};S.meta.lastFood=S.meta.lastFood||{};
+  snapshot();save();
+}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memOnly=true}}
+function save(){saveLocal();syKick()}
+function snapshot(){
+  try{
+    const k='rpk_snap_'+todayStr();
+    if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(S));
+    const ks=Object.keys(localStorage).filter(x=>x.startsWith('rpk_snap_')).sort();
+    while(ks.length>14)localStorage.removeItem(ks.shift());
+  }catch(e){}
+}
+const food=id=>S.foods.find(f=>f.id===id);
+const recipe=id=>S.recipes.find(r=>r.id===id);
+
+/* ============ Ravintolaskenta ============ */
+const M0=()=>({kcal:0,p:0,f:0,c:0,fi:0});
+const addM=(a,b,k=1)=>{for(const x in a)a[x]+=(b[x]||0)*k;return a};
+const foodM=(f,g)=>{const k=g/100;return{kcal:f.kcal*k,p:f.p*k,f:f.f*k,c:f.c*k,fi:f.fi*k}};
+function recipeTotals(r){const t=M0();for(const i of r.ings){const f=food(i.foodId);if(f)addM(t,foodM(f,i.g))}return t}
+const rawG=r=>r.ings.reduce((s,i)=>s+i.g,0);
+const cookedG=r=>r.cookedG>0?r.cookedG:rawG(r);
+function recipeM(r,g){const t=recipeTotals(r),k=g/cookedG(r);const o={};for(const x in t)o[x]=t[x]*k;return o}
+function goalsG(){const G=S.goals;return{kcal:G.kcal,p:G.kcal*G.pPct/100/4,f:G.kcal*G.fPct/100/9,c:G.kcal*G.cPct/100/4,fi:G.fiber}}
+
+/* ============ Ainesten tulkinta ============ */
+const stem=w=>w.length>5?w.slice(0,w.length-2):(w.length>3?w.slice(0,w.length-1):w);
+const tok=s=>s.toLowerCase().replace(/%/g,'').replace(/[^a-zäöå0-9,.\s]/g,' ').split(/\s+/).filter(Boolean);
+const isNum=t=>/^\d/.test(t);
+function tmatch(a,b){if(a===b)return true;if(isNum(a)||isNum(b))return false;return a.startsWith(stem(b))||b.startsWith(stem(a))}
+function score(q,f){
+  const qt=tok(q),ft=tok(f.n+' '+(f.kw||''));
+  const qw=qt.filter(t=>!isNum(t)&&t.length>=3),qn=qt.filter(isNum),fn=tok(f.n).filter(isNum);
+  if(!qw.length)return 0;
+  const fw=tok(f.n).filter(t=>!isNum(t));
+  let hit=0;for(const w of qw)if(ft.some(t=>tmatch(w,t)))hit++;
+  let s=hit/qw.length;
+  if(qn.length&&fn.length)s+=qn.every(n=>fn.includes(n))?0.5:-0.4;
+  const unm=fw.filter(w=>!qw.some(q=>tmatch(q,w))).length;
+  return s-0.03*unm;
+}
+function findFoods(q,n=5){return S.foods.map(f=>({f,s:score(q,f)})).filter(x=>x.s>0.3).sort((a,b)=>b.s-a.s).slice(0,n).map(x=>x.f)}
+const UNIT_ML={ml:1,dl:100,l:1000,rkl:15,tl:5,krm:1};
+function parseLine(line){
+  line=line.trim();if(!line)return null;
+  const m=line.match(/^(\d+\/\d+|\d+(?:[.,]\d+)?)\s*(kg|g|dl|ml|l|rkl|tl|krm|kpl|kappaletta|kappale)?\.?\s+(.+)$/i);
+  if(!m)return{q:line,amt:null,unit:null,name:line};
+  let a=m[1].includes('/')?(+m[1].split('/')[0])/(+m[1].split('/')[1]):num(m[1]);
+  let u=(m[2]||'').toLowerCase();
+  if(!u)u=a>=20?'g':'kpl';
+  if(u.startsWith('kappale'))u='kpl';
+  return{q:line,amt:a,unit:u,name:m[3]};
+}
+function toGrams(p,f){
+  if(!p||p.amt==null)return{g:0,warn:'Määrää ei tunnistettu – syötä grammat.'};
+  if(p.unit==='g')return{g:p.amt};
+  if(p.unit==='kg')return{g:p.amt*1000};
+  if(UNIT_ML[p.unit]){
+    const ml=p.amt*UNIT_ML[p.unit];
+    if(f&&f.d)return{g:ml*f.d};
+    return{g:ml,warn:'Tiheyttä ei tiedossa (oletus 1 g/ml) – tarkista grammat.'};
+  }
+  if(p.unit==='kpl'){
+    if(f&&f.u)return{g:p.amt*f.u};
+    return{g:0,warn:'Kappalepainoa ei tiedossa – syötä grammat.'};
+  }
+  return{g:0,warn:'Yksikköä ei tunnistettu.'};
+}
+function makeRow(line){
+  const p=parseLine(line);if(!p)return null;
+  const c=findFoods(p.name,5),f=c[0]||null,t=toGrams(p,f);
+  return{q:p.q,foodId:f?f.id:'',cands:c.map(x=>x.id),g:Math.round(t.g*10)/10,amt:p.amt,unit:p.unit,warn:f?t.warn:'Ainesta ei löytynyt – valitse listalta tai lisää uusi.'};
+}
+
+/* ============ UI-tila ============ */
+const UI={tab:'paiva',date:todayStr(),q:''};
+let ED=null,FE=null,LG=null,pendingFn=null,toastFn=null,toastT=null;
+const TABS=[['paiva','📅','Päivä'],['kirjaa','➕','Kirjaa'],['ruoat','🍲','Ruoat'],['asetukset','⚙️','Asetukset']];
+
+/* ============ Näkymät ============ */
+function bar(label,val,goal,col,limit){
+  const pct=goal>0?Math.min(100,val/goal*100):0,over=limit&&goal>0&&val>goal*1.05;
+  return `<div class="mac"><div class="row sp"><span>${label}</span><span class="${over?'over':''}"><b>${r0(val)}</b> / ${r0(goal)} g</span></div><div class="bar"><i style="width:${pct}%;background:${over?'var(--warn)':col}"></i></div></div>`;
+}
+function viewDay(){
+  const d=UI.date,items=S.log.filter(x=>x.date===d).sort((a,b)=>a.ts-b.ts);
+  const t=items.reduce((a,x)=>addM(a,x.m),M0()),g=goalsG();
+  const kc=t.p*4+t.f*9+t.c*4,pc=x=>kc>0?r0(x/kc*100):0;
+  const overK=t.kcal>g.kcal*1.05;
+  let h='';
+  const le=S.meta.lastExport,days=le?(Date.now()-le)/864e5:999;
+  if(S.log.length&&days>7&&!(SY&&SY.last&&Date.now()-SY.last<7*864e5))h+=`<div class="banner">💾 Varmuuskopio on ${le?r0(days)+' pv vanha':'tekemättä'}. <a href="#asetukset" data-act="tab" data-t="asetukset">Vie varmuuskopio</a></div>`;
+  if(memOnly)h+=`<div class="banner warn">Selain ei salli tallennusta – tiedot häviävät sivun sulkeuduttua.</div>`;
+  h+=`<div class="row sp"><button class="sm" data-act="dprev">‹</button><div style="text-align:center"><b>${fmtDate(d)}</b>${d===todayStr()?'<span class="tag">tänään</span>':`<br><a href="#" data-act="dtoday" class="mute">Siirry tähän päivään</a>`}</div><button class="sm" data-act="dnext">›</button></div>`;
+  h+=`<div class="card"><div class="row sp" style="align-items:baseline"><div><span class="big ${overK?'over':''}">${r0(t.kcal)}</span> <span class="mute">/ ${r0(g.kcal)} kcal</span></div><span class="mute">jäljellä ${r0(g.kcal-t.kcal)}</span></div>
+  <div class="bar" style="height:11px"><i style="width:${Math.min(100,t.kcal/g.kcal*100)}%;background:${overK?'var(--warn)':'var(--k)'}"></i></div>
+  ${bar('Proteiini',t.p,g.p,'var(--p)')}${bar('Rasva',t.f,g.f,'var(--f)')}${bar('Hiilihydraatit (netto)',t.c,g.c,'var(--c)',true)}${bar('Kuitu',t.fi,g.fi,'var(--fi)')}
+  <div class="mute">Energiajakauma: proteiini ${pc(t.p*4)} % · rasva ${pc(t.f*9)} % · hiilihydraatit ${pc(t.c*4)} %</div></div>`;
+  h+=`<div class="row sp"><h2 style="margin:6px 0">Kirjaukset</h2><button class="pri sm" data-act="tab" data-t="kirjaa">+ Kirjaa</button></div>`;
+  if(!items.length)h+=`<div class="card mute">Ei kirjauksia. Aloita painamalla “+ Kirjaa”.</div>`;
+  else{h+='<div class="card">';for(const x of items){
+    const tm=new Date(x.ts).toTimeString().slice(0,5);
+    h+=`<div class="item row sp"><div class="grow"><div>${esc(x.name)}</div><div class="mute">${tm} · ${r0(x.g)} g · ${r0(x.m.kcal)} kcal · P ${r0(x.m.p)} · R ${r0(x.m.f)} · H ${r1(x.m.c)}</div></div><button class="ghost" data-act="logdel" data-id="${x.id}" aria-label="Poista">✕</button></div>`}h+='</div>'}
+  return h;
+}
+function viewLog(){
+  const q=UI.q.trim();let h=`<h1>Kirjaa syöty</h1><input id="q" placeholder="Hae ruokaa tai ainesta…" value="${esc(UI.q)}" data-in="q" autocomplete="off">`;
+  const used={};for(const x of S.log)if(x.rid)used[x.rid]=Math.max(used[x.rid]||0,x.ts);
+  let rs=[...S.recipes].sort((a,b)=>Math.max(used[b.id]||0,b.ts||0)-Math.max(used[a.id]||0,a.ts||0));
+  if(q)rs=rs.filter(r=>score(q,{n:r.name,kw:''})>0.3||r.name.toLowerCase().includes(q.toLowerCase()));
+  h+=`<h2>${q?'Ruoat':'Söitkö tätä?'}</h2>`;
+  if(!rs.length)h+=`<div class="card mute">${S.recipes.length?'Ei osumia.':'Ei vielä valmistettuja ruokia. Lisää ensimmäinen “Ruoat”-välilehdellä.'}</div>`;
+  else{h+='<div class="card">';for(const r of rs.slice(0,q?20:6)){const m=recipeM(r,100);
+    h+=`<div class="item row sp"><div class="grow"><b>${esc(r.name)}</b><div class="mute">100 g: ${r0(m.kcal)} kcal · P ${r0(m.p)} · R ${r0(m.f)} · H ${r1(m.c)}</div></div><button class="pri sm" data-act="logopen" data-k="r" data-id="${r.id}">Kirjaa</button></div>`}h+='</div>'}
+  if(q.length>=2){const fs=findFoods(q,8);h+='<h2>Ainekset</h2>';
+    if(!fs.length)h+=`<div class="card mute">Ei osumia. Lisää uusi ruoka-aine “Ruoat”-välilehdeltä.</div>`;
+    else{h+='<div class="card">';for(const f of fs)h+=`<div class="item row sp"><div class="grow">${esc(f.n)}<div class="mute">100 g: ${r0(f.kcal)} kcal · P ${r0(f.p)} · R ${r0(f.f)} · H ${r1(f.c)}</div></div><button class="sm" data-act="logopen" data-k="f" data-id="${f.id}">Kirjaa</button></div>`;h+='</div>'}}
+  return h;
+}
+function viewFoods(){
+  let h=`<div class="row sp"><h1>Ruoat</h1><button class="pri sm" data-act="edopen">+ Uusi ruoka</button></div>`;
+  if(!S.recipes.length)h+=`<div class="card mute">Ei vielä ruokia. Paina “+ Uusi ruoka”, kirjoita ainekset ja punnitse valmis erä.</div>`;
+  else{h+='<div class="card">';for(const r of [...S.recipes].sort((a,b)=>(b.ts||0)-(a.ts||0))){const m=recipeM(r,100);
+    h+=`<div class="item"><div class="row sp"><div class="grow"><b>${esc(r.name)}</b><div class="mute">Valmis erä ${r0(cookedG(r))} g · tehty ${fmtDate(r.made)}</div><div class="mute">100 g: ${r0(m.kcal)} kcal · P ${r0(m.p)} · R ${r0(m.f)} · H ${r1(m.c)}</div></div></div>
+    <div class="row" style="margin-top:6px"><button class="sm" data-act="edopen" data-id="${r.id}">Muokkaa</button><button class="sm" data-act="edcopy" data-id="${r.id}">Uusi erä</button><button class="sm danger" data-act="rdel" data-id="${r.id}">Poista</button></div></div>`}h+='</div>'}
+  h+=`<div class="row sp"><h2>Ruoka-aineet</h2><button class="sm" data-act="feopen">+ Lisää</button></div>
+  <input placeholder="Suodata…" data-in="fq" value="${esc(UI.fq||'')}"><div id="flist" class="card">${foodList()}</div>`;
+  return h;
+}
+function foodList(){
+  const q=(UI.fq||'').toLowerCase();
+  return S.foods.filter(f=>!q||(f.n+' '+(f.kw||'')).toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n,'fi')).map(f=>
+    `<div class="item row sp"><div class="grow">${esc(f.n)}${f.src==='arvio'?'<span class="tag" style="background:transparent;color:var(--warn)">arvio</span>':''}<div class="mute">${r0(f.kcal)} kcal · P ${r1(f.p)} · R ${r1(f.f)} · H ${r1(f.c)} · kuitu ${r1(f.fi)}</div></div><button class="sm" data-act="feopen" data-id="${f.id}">Muokkaa</button></div>`).join('')||'<div class="mute">Ei osumia.</div>';
+}
+function viewSettings(){
+  const G=S.goals,g=goalsG(),sum=G.pPct+G.fPct+G.cPct;
+  let snaps=[];try{snaps=Object.keys(localStorage).filter(x=>x.startsWith('rpk_snap_')).sort().reverse()}catch(e){}
+  return `<h1>Asetukset</h1><div class="card"><b>Päivän tavoitteet</b>
+  <label>Energia (kcal)</label><input data-in="goal" data-k="kcal" inputmode="decimal" value="${G.kcal}">
+  <div class="g3"><div><label>Proteiini %</label><input data-in="goal" data-k="pPct" inputmode="decimal" value="${G.pPct}"></div><div><label>Rasva %</label><input data-in="goal" data-k="fPct" inputmode="decimal" value="${G.fPct}"></div><div><label>Hiilihydr. %</label><input data-in="goal" data-k="cPct" inputmode="decimal" value="${G.cPct}"></div></div>
+  <label>Kuitu (g)</label><input data-in="goal" data-k="fiber" inputmode="decimal" value="${G.fiber}">
+  <div id="gprev" class="mute" style="margin-top:8px"></div>
+  <div class="mute" style="margin-top:6px">Oletusarvot ovat vain esimerkki. Säädä ne omiin tavoitteisiisi.</div></div>
+  ${syCard()}
+  <div class="card"><b>Varmuuskopio</b><div class="mute">Viimeisin vienti: ${S.meta.lastExport?new Date(S.meta.lastExport).toLocaleDateString('fi-FI'):'ei vielä'}. Sovellus tallentaa lisäksi päivän tilannekuvan automaattisesti (${snaps.length} kpl, 14 uusinta säilyy).</div>
+  <div class="row" style="margin-top:8px;flex-wrap:wrap"><button data-act="expjson">Vie kaikki (JSON)</button><button data-act="expcsv">Vie kirjaukset (CSV)</button><button data-act="impopen">Tuo / palauta</button></div>
+  ${snaps.length?`<label>Palauta tilannekuva</label><div class="row"><select id="snapsel">${snaps.map(k=>`<option value="${k}">${k.slice(9)}</option>`).join('')}</select><button data-act="snaprestore">Palauta</button></div>`:''}</div>
+  <div class="card"><b>Tietoa</b><div class="mute" style="margin-top:4px">Hiilihydraatit = imeytyvät hiilihydraatit (suomalaisessa pakkausmerkinnässä ja Finelissä kuitu ei sisälly lukuun), joten se vastaa suoraan nettohiilihydraatteja. Kuitu näytetään erikseen.<br><br>Aloituksen ruoka-aineiden arvot ovat arvioita (merkitty “arvio”). Tarkista ne pakkauksesta tai Finelistä ennen kuin luotat niihin.<br><br>Pikalinkki Pikakomentoon: avaa osoite, jonka perässä on <b>#kirjaa</b>.</div></div>`;
+}
+function updGoalPrev(){
+  const G=S.goals,g=goalsG(),sum=G.pPct+G.fPct+G.cPct,el=$('#gprev');if(!el)return;
+  el.innerHTML=`Tavoite: proteiini ${r0(g.p)} g · rasva ${r0(g.f)} g · hiilihydraatit ${r0(g.c)} g · kuitu ${r0(g.fi)} g`+(Math.round(sum)!==100?`<div class="warn">Prosenttien summa on ${r1(sum)} % (pitäisi olla 100 %).</div>`:'');
+}
+
+/* ============ Renderöinti ============ */
+function render(){
+  $('#nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${UI.tab===k?'on':''}" data-act="tab" data-t="${k}"><b>${i}</b>${l}</button>`).join('');
+  $('#app').innerHTML=({paiva:viewDay,kirjaa:viewLog,ruoat:viewFoods,asetukset:viewSettings})[UI.tab]();
+  if(UI.tab==='asetukset')updGoalPrev();
+}
+function setTab(t){UI.tab=t;UI.q='';try{history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
+function openModal(h){$('#sheet').innerHTML=h;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on');ED=FE=LG=null}
+function toast(msg,fn){const t=$('#toast');toastFn=fn||null;t.innerHTML=esc(msg)+(fn?' · <a href="#" data-act="undo" style="color:#9fe">Kumoa</a>':'');t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',fn?5000:2200)}
+function confirmModal(text,fn,label='Poista'){pendingFn=fn;openModal(`<p>${esc(text)}</p><div class="row"><button class="grow" data-act="close">Peruuta</button><button class="grow pri" data-act="confirmyes">${label}</button></div>`)}
+
+/* ---- Kirjausikkuna ---- */
+function logOpen(k,id){
+  const o=k==='r'?recipe(id):food(id);if(!o)return;
+  LG={k,id,g:S.meta.lastFood[k+id]||200};
+  openModal(`<b>${esc(o.name||o.n)}</b><div class="mute" id="lgp"></div>
+  <label>Syöty määrä (g)</label><input id="lgg" inputmode="decimal" value="${LG.g}" data-in="lgg">
+  <div class="chips">${[50,100,150,200,250,300].map(x=>`<button class="sm" data-act="lgset" data-g="${x}">${x}</button>`).join('')}</div>
+  <div class="row"><button class="grow" data-act="close">Peruuta</button><button class="grow pri" data-act="lgsave">Kirjaa ${esc(fmtShort(UI.date))}</button></div>`);
+  lgPrev();
+}
+const fmtShort=d=>d===todayStr()?'tänään':fmtDate(d);
+function lgM(g){return LG.k==='r'?recipeM(recipe(LG.id),g):foodM(food(LG.id),g)}
+function lgPrev(){const g=num($('#lgg').value);const el=$('#lgp');if(!(g>0)){el.textContent='';return}const m=lgM(g);el.textContent=`${r0(m.kcal)} kcal · proteiini ${r1(m.p)} g · rasva ${r1(m.f)} g · hiilihydraatit ${r1(m.c)} g · kuitu ${r1(m.fi)} g`}
+function lgSave(){
+  const g=num($('#lgg').value);if(!(g>0)){toast('Syötä määrä grammoina');return}
+  const o=LG.k==='r'?recipe(LG.id):food(LG.id),m=lgM(g);
+  const now=new Date(),ts=UI.date===todayStr()?now.getTime():new Date(UI.date+'T'+now.toTimeString().slice(0,8)).getTime();
+  S.log.push({id:uid('l'),ts,date:UI.date,rid:LG.k==='r'?LG.id:null,fid:LG.k==='f'?LG.id:null,name:o.name||o.n,g,m});
+  S.meta.lastFood[LG.k+LG.id]=g;S.meta.settingsU=Date.now();save();closeModal();toast('Kirjattu: '+r0(m.kcal)+' kcal');setTab('paiva');
+}
+
+/* ---- Reseptieditori ---- */
+function edOpen(id,copy){
+  if(id){const r=recipe(id);ED={id:copy?null:id,name:copy?r.name:r.name,rows:r.ings.map(i=>({q:food(i.foodId)?.n||'?',foodId:i.foodId,cands:[],g:i.g})),cooked:copy?'':(r.cookedG||'')}}
+  else ED={id:null,name:'',rows:[],cooked:''};
+  renderEd();
+}
+function renderEd(){
+  const opts=sel=>`<option value="">– valitse –</option>`+S.foods.slice().sort((a,b)=>a.n.localeCompare(b.n,'fi')).map(f=>`<option value="${f.id}"${f.id===sel?' selected':''}>${esc(f.n)}</option>`).join('');
+  openModal(`<b>${ED.id?'Muokkaa ruokaa':'Uusi ruoka / erä'}</b>
+  <label>Ruoan nimi</label><input id="edn" value="${esc(ED.name)}" data-in="edn" placeholder="esim. Jauhelihakeitto">
+  <label>Lisää ainekset (yksi per rivi)</label><textarea id="edt" placeholder="200 g naudan jauhelihaa 17 %&#10;1 dl kermaa&#10;2 kananmunaa"></textarea>
+  <button class="sm" data-act="edparse" style="margin-top:6px">Tulkitse rivit</button>
+  <div id="edrows">${ED.rows.map((r,i)=>`<div class="erow"><div class="row sp"><span class="mute grow">${esc(r.q)}</span><button class="ghost sm" data-act="edrowdel" data-i="${i}">✕</button></div>
+   <div class="row"><select data-in="edfood" data-i="${i}" class="grow">${opts(r.foodId)}</select><input data-in="edg" data-i="${i}" inputmode="decimal" value="${r.g||''}" style="width:84px" placeholder="g"><span class="mute">g</span></div>${r.warn?`<div class="warn">${esc(r.warn)}</div>`:''}</div>`).join('')}</div>
+  <label>Valmiin ruoan kokonaispaino (g) – punnitse kypsä erä</label><input id="edc" inputmode="decimal" value="${ED.cooked}" data-in="edc" placeholder="esim. 1450">
+  <div id="edtot" class="card mute" style="margin:10px 0"></div>
+  <div class="row"><button class="grow" data-act="close">Peruuta</button><button class="grow pri" data-act="edsave">Tallenna</button></div>`);
+  edPrev();
+}
+function edPrev(){
+  const el=$('#edtot');if(!el)return;const t=M0();let raw=0;
+  for(const r of ED.rows){const f=food(r.foodId),g=num(r.g);if(f&&g>0){addM(t,foodM(f,g));raw+=g}}
+  const c=num(ED.cooked),w=c>0?c:raw;
+  if(!ED.rows.length){el.textContent='Lisää ainekset yllä.';return}
+  const k=w>0?100/w:0;
+  el.innerHTML=`Koko erä: <b>${r0(t.kcal)} kcal</b> · P ${r0(t.p)} · R ${r0(t.f)} · H ${r1(t.c)} g<br>100 g valmista ruokaa: <b>${r0(t.kcal*k)} kcal</b> · P ${r1(t.p*k)} · R ${r1(t.f*k)} · H ${r1(t.c*k)} g`+(c>0?'':`<div class="warn">Valmiin ruoan painoa ei ole annettu – käytetään raaka-aineiden yhteispainoa (${r0(raw)} g).</div>`);
+}
+function edParse(){
+  const lines=$('#edt').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  for(const l of lines){const r=makeRow(l);if(r)ED.rows.push(r)}
+  $('#edt').value='';ED.name=$('#edn').value;ED.cooked=$('#edc').value;renderEd();
+}
+function edSave(){
+  ED.name=$('#edn').value.trim();ED.cooked=$('#edc').value;
+  if(!ED.name){toast('Anna ruoalle nimi');return}
+  const ings=ED.rows.filter(r=>r.foodId&&num(r.g)>0).map(r=>({foodId:r.foodId,g:num(r.g)}));
+  if(!ings.length){toast('Lisää vähintään yksi aines (ruoka-aine ja määrä)');return}
+  if(ED.rows.some(r=>!r.foodId||!(num(r.g)>0))){toast('Joltain riviltä puuttuu ruoka-aine tai määrä');return}
+  const c=num(ED.cooked),o={id:ED.id||uid('r'),name:ED.name,ings,cookedG:c>0?c:0,made:todayStr(),ts:Date.now(),u:Date.now()};
+  const i=S.recipes.findIndex(r=>r.id===o.id);
+  if(i>=0)S.recipes[i]=o;else S.recipes.push(o);
+  save();closeModal();render();toast('Tallennettu');
+}
+
+/* ---- Ruoka-aineen editori ---- */
+function feOpen(id){
+  const f=id?food(id):null;
+  FE=f?{...f}:{id:null,n:'',kw:'',kcal:'',p:'',f:'',c:'',fi:'',u:'',d:''};
+  openModal(`<b>${f?'Muokkaa ruoka-ainetta':'Uusi ruoka-aine'}</b><div class="mute">Arvot 100 g:aa kohti, kuten pakkauksessa.</div>
+  <label>Nimi (esim. merkki ja tuote)</label><input id="fe_n" value="${esc(FE.n)}">
+  <label>Hakusanat (valinnainen)</label><input id="fe_kw" value="${esc(FE.kw||'')}">
+  <div class="g2"><div><label>Energia (kcal)</label><input id="fe_kcal" inputmode="decimal" value="${FE.kcal}"></div><div><label>Proteiini (g)</label><input id="fe_p" inputmode="decimal" value="${FE.p}"></div>
+  <div><label>Rasva (g)</label><input id="fe_f" inputmode="decimal" value="${FE.f}"></div><div><label>Hiilihydraatit (g)</label><input id="fe_c" inputmode="decimal" value="${FE.c}"></div>
+  <div><label>Kuitu (g)</label><input id="fe_fi" inputmode="decimal" value="${FE.fi}"></div><div></div>
+  <div><label>Kappalepaino (g, valinn.)</label><input id="fe_u" inputmode="decimal" value="${FE.u||''}"></div><div><label>Tiheys g/ml (valinn.)</label><input id="fe_d" inputmode="decimal" value="${FE.d||''}"></div></div>
+  <div class="row" style="margin-top:12px"><button class="grow" data-act="close">Peruuta</button>${f?`<button class="danger" data-act="fedel">Poista</button>`:''}<button class="grow pri" data-act="fesave">Tallenna</button></div>`);
+}
+function feSave(){
+  const v=k=>num($('#fe_'+k).value),n=$('#fe_n').value.trim();
+  if(!n){toast('Anna nimi');return}
+  const nv=['kcal','p','f','c','fi'].map(k=>v(k)),bad=nv.slice(0,4).some(x=>isNaN(x));
+  if(bad){toast('Täytä energia, proteiini, rasva ja hiilihydraatit (0 jos ei ole)');return}
+  const o={id:FE.id||uid('f'),n,kw:$('#fe_kw').value.trim(),kcal:nv[0],p:nv[1],f:nv[2],c:nv[3],fi:isNaN(nv[4])?0:nv[4],src:'oma',u:Date.now()};
+  if(v('u')>0)o.u=v('u');if(v('d')>0)o.d=v('d');
+  const i=S.foods.findIndex(x=>x.id===o.id);if(i>=0)S.foods[i]=o;else S.foods.push(o);
+  save();closeModal();render();toast('Tallennettu');
+}
+
+/* ---- Varmuuskopio ---- */
+async function shareFile(name,text,mime){
+  try{const f=new File([text],name,{type:mime});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}catch(e){if(e&&e.name==='AbortError')return false}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove();return true}catch(e){return false}
+}
+function csvText(){
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"',rows=[['pvm','kello','ruoka','g','kcal','proteiini','rasva','hiilihydraatit','kuitu']];
+  for(const x of [...S.log].sort((a,b)=>a.ts-b.ts))rows.push([x.date,new Date(x.ts).toTimeString().slice(0,5),x.name,r1(x.g),r1(x.m.kcal),r1(x.m.p),r1(x.m.f),r1(x.m.c),r1(x.m.fi)]);
+  return '﻿'+rows.map(r=>r.map((c,i)=>i===2?q(c):c).join(';')).join('\n');
+}
+function expOpen(kind){
+  const text=kind==='json'?JSON.stringify(S):csvText(),name=`ruokapaivakirja-${todayStr()}.${kind==='json'?'json':'csv'}`;
+  window._exp={text,name,mime:kind==='json'?'application/json':'text/csv'};
+  openModal(`<b>Vie ${kind==='json'?'kaikki tiedot (JSON)':'kirjaukset (CSV)'}</b><div class="mute">Tallenna tiedosto esim. iCloud Driveen. Jos tiedosto on jo olemassa, valitse “Korvaa”.</div>
+  <div class="row" style="margin:10px 0"><button class="pri grow" data-act="expsave">Jaa / tallenna tiedosto</button><button class="grow" data-act="expcopy">Kopioi teksti</button></div>
+  <textarea id="exptext" readonly style="min-height:110px;font-size:12px">${esc(text)}</textarea><button class="grow" style="width:100%;margin-top:8px" data-act="close">Sulje</button>`);
+}
+function impOpen(){
+  openModal(`<b>Tuo / palauta</b><div class="warn">Palautus korvaa kaikki nykyiset tiedot.</div>
+  <label>Valitse JSON-tiedosto</label><input type="file" id="impfile" accept=".json,application/json">
+  <label>…tai liitä JSON-teksti</label><textarea id="imptext"></textarea>
+  <div class="row" style="margin-top:10px"><button class="grow" data-act="close">Peruuta</button><button class="grow pri" data-act="impgo">Palauta</button></div>`);
+}
+function restoreFrom(text){
+  try{const o=JSON.parse(text);if(!o||!Array.isArray(o.foods)||!Array.isArray(o.recipes)||!Array.isArray(o.log))throw 0;
+    S=o;S.goals=Object.assign({},DEF_GOALS,S.goals);S.meta=S.meta||{lastExport:null,lastFood:{}};S.meta.lastFood=S.meta.lastFood||{};save();closeModal();render();toast('Tiedot palautettu');return true}
+  catch(e){toast('Tiedosto ei ole kelvollinen varmuuskopio');return false}
+}
+
+/* ============ Tapahtumat ============ */
+function shiftDate(n){const d=new Date(UI.date+'T12:00:00');d.setDate(d.getDate()+n);UI.date=d.toLocaleDateString('sv-SE');render()}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,d=t.dataset;
+  if(['undo','dtoday','tab'].includes(a)||t.tagName==='A')e.preventDefault();
+  switch(a){
+    case'tab':setTab(d.t);break;
+    case'dprev':shiftDate(-1);break;case'dnext':shiftDate(1);break;
+    case'dtoday':UI.date=todayStr();render();break;
+    case'close':closeModal();break;
+    case'confirmyes':{const f=pendingFn;pendingFn=null;closeModal();f&&f();break}
+    case'undo':if(toastFn){toastFn();$('#toast').style.display='none'}break;
+    case'logdel':{const i=S.log.findIndex(x=>x.id===d.id);if(i<0)break;const [x]=S.log.splice(i,1);save();render();toast('Kirjaus poistettu',()=>{S.log.push(x);save();render()});break}
+    case'logopen':logOpen(d.k,d.id);break;
+    case'lgset':$('#lgg').value=d.g;lgPrev();break;
+    case'lgsave':lgSave();break;
+    case'edopen':edOpen(d.id);break;
+    case'edcopy':edOpen(d.id,true);break;
+    case'edparse':edParse();break;
+    case'edrowdel':{ED.name=$('#edn').value;ED.cooked=$('#edc').value;ED.rows.splice(+d.i,1);renderEd();break}
+    case'edsave':edSave();break;
+    case'rdel':{const r=recipe(d.id);confirmModal(`Poistetaanko “${r.name}”? Aiemmat kirjaukset säilyvät.`,()=>{S.recipes=S.recipes.filter(x=>x.id!==d.id);save();render()});break}
+    case'feopen':feOpen(d.id);break;
+    case'fesave':feSave();break;
+    case'fedel':{const id=FE.id;const used=S.recipes.some(r=>r.ings.some(i=>i.foodId===id));if(used){toast('Ainetta käytetään ruoissa – ei voi poistaa');break}confirmModal('Poistetaanko ruoka-aine?',()=>{S.foods=S.foods.filter(x=>x.id!==id);save();render()});break}
+    case'expjson':expOpen('json');break;case'expcsv':expOpen('csv');break;
+    case'expsave':{const x=window._exp;const ok=await shareFile(x.name,x.text,x.mime);if(ok&&x.name.endsWith('.json')){S.meta.lastExport=Date.now();save()}break}
+    case'expcopy':{const x=window._exp;try{await navigator.clipboard.writeText(x.text);toast('Kopioitu')}catch(err){const ta=$('#exptext');ta.select();try{document.execCommand('copy');toast('Kopioitu')}catch(e2){toast('Valitse teksti ja kopioi käsin')}}if(x.name.endsWith('.json')){S.meta.lastExport=Date.now();save()}break}
+    case'syconnect':syConnect();break;
+    case'synow':syncNow(true);break;
+    case'sydisc':confirmModal('Katkaistaanko yhteys GitHubiin? Tiedot säilyvät laitteella ja GitHubissa, mutta uudet muutokset eivät enää synkronoidu.',()=>{SY=null;try{localStorage.removeItem(SYK)}catch(e){}setSy('off');render()},'Katkaise');break;
+    case'impopen':impOpen();break;
+    case'impgo':{const f=$('#impfile').files[0];const txt=f?await f.text():$('#imptext').value;if(!txt.trim()){toast('Valitse tiedosto tai liitä teksti');break}restoreFrom(txt);break}
+    case'snaprestore':{const k=$('#snapsel').value;confirmModal(`Palautetaanko tilannekuva ${k.slice(9)}? Nykyiset tiedot korvataan.`,()=>{try{restoreFrom(localStorage.getItem(k))}catch(e){toast('Palautus epäonnistui')}},'Palauta');break}
+  }
+});
+document.addEventListener('input',e=>{
+  const t=e.target,k=t.dataset&&t.dataset.in;if(!k)return;
+  if(k==='q'){UI.q=t.value;const pos=t.selectionStart;render();const n=$('#q');n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}
+  else if(k==='fq'){UI.fq=t.value;$('#flist').innerHTML=foodList()}
+  else if(k==='goal'){const v=num(t.value);if(!isNaN(v)){S.goals[t.dataset.k]=v;S.meta.settingsU=Date.now();save();updGoalPrev()}}
+  else if(k==='lgg')lgPrev();
+  else if(k==='edn'){ED.name=t.value}
+  else if(k==='edc'){ED.cooked=t.value;edPrev()}
+  else if(k==='edg'){ED.rows[+t.dataset.i].g=t.value;edPrev()}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(t.dataset&&t.dataset.in==='edfood'){const r=ED.rows[+t.dataset.i];r.foodId=t.value;const f=food(t.value);
+    if(r.amt!=null){const c=toGrams({amt:r.amt,unit:r.unit},f);r.g=Math.round(c.g*10)/10;r.warn=c.warn||''}else r.warn='';
+    ED.name=$('#edn').value;ED.cooked=$('#edc').value;renderEd()}
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==UI.tab){UI.tab=h;render()}});
+
+/* ============ GitHub-synkronointi ============ */
+const SYK='rpk_sync';
+let SY=null,syBusy=false,syAgain=false,syT=null,syState={s:'off',msg:''};
+function syLoad(){try{SY=JSON.parse(localStorage.getItem(SYK));if(SY&&!SY.token)SY=null}catch(e){SY=null}}
+function sySave(){try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}}
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h)};
+const b64=t=>btoa(unescape(encodeURIComponent(t)));
+const unb64=t=>decodeURIComponent(escape(atob(t.replace(/\s/g,''))));
+const userErr=m=>{const e=new Error(m);e.user=true;return e};
+const httpErr=r=>userErr(r.status===401?'Avain ei kelpaa tai on vanhentunut.':r.status===403?'Ei oikeutta tai GitHubin pyyntöraja täynnä.':r.status===404?'Repoa tai tiedostoa ei löytynyt.':'GitHub-virhe '+r.status);
+function filesOf(st){
+  const F={};
+  F['data/foods.json']=JSON.stringify(st.foods,null,1);
+  F['data/recipes.json']=JSON.stringify(st.recipes,null,1);
+  F['data/settings.json']=JSON.stringify({goals:st.goals,lastFood:st.meta.lastFood,u:st.meta.settingsU||0},null,1);
+  const by={};for(const x of st.log)(by[x.date]=by[x.date]||[]).push(x);
+  for(const d in by)F['data/log/'+d+'.json']=JSON.stringify(by[d].sort((a,b)=>a.ts-b.ts),null,1);
+  return F;
+}
+const mergeById=(loc,rem)=>{const m=new Map();for(const x of rem)m.set(x.id,x);for(const x of loc){const y=m.get(x.id);if(!y||(x.u||0)>=(y.u||0))m.set(x.id,x)}return[...m.values()]};
+function gh(path,opt={}){return fetch('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}})}
+const base=()=>`/repos/${encodeURIComponent(SY.owner)}/${encodeURIComponent(SY.repo)}`;
+async function fetchRemote(p){
+  const r=await gh(`${base()}/contents/${p.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(SY.branch)}`);
+  if(r.status===404)return null;if(!r.ok)throw httpErr(r);
+  const j=await r.json();return{sha:j.sha,text:unb64(j.content)};
+}
+function applyRemote(p,text,dirty){
+  let a;try{a=JSON.parse(text)}catch(e){return}
+  if(p==='data/foods.json'&&Array.isArray(a))S.foods=dirty?mergeById(S.foods,a):a;
+  else if(p==='data/recipes.json'&&Array.isArray(a))S.recipes=dirty?mergeById(S.recipes,a):a;
+  else if(p==='data/settings.json'&&a&&a.goals){if(!dirty||(a.u||0)>(S.meta.settingsU||0)){S.goals=Object.assign({},DEF_GOALS,a.goals);S.meta.lastFood=a.lastFood||{};S.meta.settingsU=a.u||0}}
+  else{const m=p.match(/^data\/log\/(\d{4}-\d{2}-\d{2})\.json$/);if(m&&Array.isArray(a)){const d=m[1],loc=S.log.filter(x=>x.date===d);S.log=S.log.filter(x=>x.date!==d).concat(dirty?mergeById(loc,a):a)}}
+}
+const localText=p=>{const t=filesOf(S)[p];return t!==undefined?t:(p.startsWith('data/log/')?'[]':undefined)};
+async function syPull(){
+  const r=await gh(`${base()}/git/trees/${encodeURIComponent(SY.branch)}?recursive=1`);
+  if(r.status===404||r.status===409)return;
+  if(!r.ok)throw httpErr(r);
+  const tree=(await r.json()).tree.filter(x=>x.type==='blob'&&/^data\/.*\.json$/.test(x.path));
+  let changed=false;
+  for(const t of tree){
+    if(SY.sha[t.path]===t.sha)continue;
+    const rem=await fetchRemote(t.path);if(!rem)continue;
+    const loc=localText(t.path),dirty=loc!==undefined&&hash(loc)!==SY.h[t.path]&&!(loc==='[]'&&SY.h[t.path]===undefined&&t.path.startsWith('data/log/')&&!S.log.some(x=>t.path.includes(x.date)));
+    applyRemote(t.path,rem.text,dirty);SY.sha[t.path]=rem.sha;
+    const now=localText(t.path);
+    if(now===rem.text)SY.h[t.path]=hash(now);else delete SY.h[t.path];
+    changed=true;
+  }
+  if(changed){saveLocal();sySave();if(!$('#modal').classList.contains('on'))render()}
+}
+async function putFile(p,retry){
+  const text=localText(p);if(text===undefined)return;
+  const body={message:'Päivitys: '+p.replace('data/',''),content:b64(text),branch:SY.branch};
+  if(SY.sha[p])body.sha=SY.sha[p];
+  const r=await gh(`${base()}/contents/${p.split('/').map(encodeURIComponent).join('/')}`,{method:'PUT',body:JSON.stringify(body)});
+  if(r.ok){const j=await r.json();SY.sha[p]=j.content.sha;SY.h[p]=hash(text);sySave();return}
+  if((r.status===409||r.status===422)&&!retry){
+    const rem=await fetchRemote(p);
+    if(rem){applyRemote(p,rem.text,true);SY.sha[p]=rem.sha;saveLocal()}else delete SY.sha[p];
+    return putFile(p,true);
+  }
+  throw httpErr(r);
+}
+async function syPush(){
+  const F=filesOf(S);for(const p in SY.h)if(p.startsWith('data/log/')&&!(p in F))F[p]='[]';
+  const dirty=Object.keys(F).filter(p=>hash(F[p])!==SY.h[p]);
+  for(const p of dirty)await putFile(p,false);
+}
+function setSy(s,msg=''){
+  syState={s,msg};const el=$('#sy');
+  if(el){if(!SY){el.style.display='none'}else{el.style.display='block';el.className='pill'+(s==='error'?' err':'');el.textContent=({idle:'☁ ✓',busy:'☁ …',offline:'☁ offline',error:'☁ !',off:'☁'})[s]||'☁'}}
+  const t=$('#sytxt');if(t)t.innerHTML=syTxt();
+}
+function syTxt(){const{s,msg}=syState;return s==='busy'?'<span class="mute">Synkronoidaan…</span>':s==='idle'?'<span class="mute">Kaikki tallessa GitHubissa ✓</span>':s==='offline'?'<span class="warn">Ei yhteyttä. Muutokset lähetetään, kun yhteys palaa.</span>':s==='error'?`<span class="warn">${esc(msg)}</span>`:''}
+function syKick(delay=2500){if(!SY)return;clearTimeout(syT);setSy('busy');syT=setTimeout(()=>syncNow(),delay)}
+async function syncNow(manual){
+  if(!SY)return;
+  if(syBusy){syAgain=true;return}
+  syBusy=true;setSy('busy');
+  try{
+    if(!navigator.onLine){const e=new Error('offline');e.offline=true;throw e}
+    await syPull();await syPush();SY.last=Date.now();sySave();setSy('idle');
+    if(UI.tab==='asetukset'&&!$('#modal').classList.contains('on'))render();
+  }catch(e){
+    if(e.offline||e instanceof TypeError)setSy('offline');
+    else setSy('error',e.user?e.message:'Virhe: '+(e.message||e));
+  }finally{syBusy=false;if(syAgain){syAgain=false;syKick(500)}}
+}
+async function syConnect(){
+  const o=$('#sy_o').value.trim(),rp=$('#sy_r').value.trim(),b=$('#sy_b').value.trim()||'main',t=$('#sy_t').value.trim();
+  const out=m=>{$('#sytxt').innerHTML=`<span class="warn">${esc(m)}</span>`};
+  if(!o||!rp||!t){out('Täytä kaikki kentät.');return}
+  SY={owner:o,repo:rp,branch:b,token:t,h:{},sha:{},last:null};
+  $('#sytxt').innerHTML='<span class="mute">Testataan yhteyttä…</span>';
+  try{
+    const res=await gh(base());
+    if(res.status===404)throw userErr('Repoa ei löytynyt. Tarkista käyttäjätunnus ja repon nimi sekä että avaimella on pääsy tähän repoon.');
+    if(!res.ok)throw httpErr(res);
+    const j=await res.json();
+    if(!j.private)throw userErr('Repo on julkinen, jolloin ruokatietosi näkyisivät kaikille. Käytä yksityistä repoa.');
+    if(j.permissions&&j.permissions.push===false)throw userErr('Avaimella ei ole kirjoitusoikeutta. Anna avaimelle oikeus “Contents: Read and write”.');
+  }catch(e){SY=null;out(e.user?e.message:(e instanceof TypeError?'Ei yhteyttä GitHubiin.':'Virhe: '+e.message));return}
+  sySave();render();syncNow();
+}
+function syCard(){
+  let h='<div class="card"><b>GitHub-synkronointi</b>';
+  if(SY){h+=`<div class="mute" style="margin:4px 0">Yhdistetty: ${esc(SY.owner)}/${esc(SY.repo)} (${esc(SY.branch)})<br>Viimeksi synkronoitu: ${SY.last?new Date(SY.last).toLocaleString('fi-FI'):'ei vielä'}</div><div id="sytxt">${syTxt()}</div><div class="row" style="margin-top:8px"><button class="pri grow" data-act="synow">Synkronoi nyt</button><button class="danger" data-act="sydisc">Katkaise yhteys</button></div>`}
+  else h+=`<div class="mute" style="margin:4px 0">Tallenna tiedot automaattisesti yksityiseen GitHub-repoon. Laitteelle jää nopea välimuisti, ja GitHubista löytyy aina täysi kopio.</div>
+  <label>GitHub-käyttäjätunnus</label><input id="sy_o" autocapitalize="off" autocomplete="off" spellcheck="false">
+  <label>Yksityisen repon nimi</label><input id="sy_r" value="ruokadata" autocapitalize="off" autocomplete="off" spellcheck="false">
+  <label>Haara</label><input id="sy_b" value="main" autocapitalize="off" autocomplete="off">
+  <label>Pääsyavain (token)</label><input id="sy_t" type="password" autocomplete="off" spellcheck="false">
+  <div class="row" style="margin-top:8px"><button class="pri grow" data-act="syconnect">Yhdistä ja testaa</button></div><div id="sytxt" style="margin-top:6px"></div>
+  <div class="mute" style="margin-top:6px">Avain tallentuu vain tämän laitteen selaimeen, eikä se mene mukaan varmuuskopioihin.</div>`;
+  return h+'</div>';
+}
+window.addEventListener('online',()=>syKick(500));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syKick(300)});
+
+/* ============ Käynnistys ============ */
+load();
+{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))UI.tab=h}
+render();setSy(SY?'idle':'off');if(SY)syKick(300);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+</script>
+</body>
+</html>

@@ -78,8 +78,8 @@ F('Naudan jauheliha 20 %','nauta nautajauheliha',245,17,20,0,0),
 F('Possun jauheliha 17 %','sika possu',217,16,17,0,0),
 F('Broilerin rintafilee raaka','kana kanan broileri',105,23,1.5,0,0),
 F('Broilerin koipireisi ilman nahkaa raaka','kana kanan broileri',130,19,6,0,0),
-F('Pekoni raaka','pekonia sika',320,14,29,0.5,0),
-F('Kinkkusuikale','kinkku',110,19,4,0.5,0),
+F('Pekoni raaka','pekonia sika',320,14,29,0.5,0,{u:15}),
+F('Kinkkusuikale','kinkku',110,19,4,0.5,0,{u:15}),
 F('Lohi raaka','lohta kala',200,20,13,0,0),
 F('Tonnikala vedessä','tonnikalaa kala',105,24,1,0,0),
 F('Katkarapu','katkaravut',85,18,1,0,0),
@@ -90,9 +90,9 @@ F('Ruokakerma 15 %','kerma',155,3,15,4,0,{d:1}),
 F('Smetana 28 %','',275,2.5,28,3,0,{d:1}),
 F('Kreikkalainen jogurtti 10 %','jogurtti',120,4,10,4,0,{d:1.05}),
 F('Tuorejuusto','philadelphia',340,6,33,4,0),
-F('Edam-juusto','juusto',330,26,25,0,0),
-F('Cheddar','juusto',400,25,33,0,0),
-F('Emmental','juusto',380,28,29,0,0),
+F('Edam-juusto','juusto',330,26,25,0,0,{u:10}),
+F('Cheddar','juusto',400,25,33,0,0,{u:10}),
+F('Emmental','juusto',380,28,29,0,0,{u:10}),
 F('Mozzarella','juusto',250,18,19,1,0),
 F('Fetajuusto','feta',264,14,22,1.5,0),
 F('Parmesaani','juusto',400,36,28,0,0,{d:0.4}),
@@ -131,7 +131,15 @@ F('Pasta raaka','spagetti makaroni',350,12,1.5,69,3,{d:0.4}),
 F('Kaurahiutale','kaura puuro',370,13,7,56,10,{d:0.35}),
 F('Erytritoli','sokeri makeutusaine',0,0,0,0,0,{d:0.8}),
 F('Vesi','',0,0,0,0,0,{d:1}),
+F('Banaani','',90,1,0.3,20,2,{u:120}),
+F('Omena','',52,0.3,0.2,11.5,2,{u:150}),
+F('Kahvi','kahvia musta',1,0.1,0,0,0,{d:1,u:200}),
+F('Tee','teetä',1,0,0,0,0,{d:1,u:200}),
+F('Maito 1,5 %','maitoa kevytmaito',46,3.4,1.5,4.8,0,{d:1.03,u:200}),
+F('Kananmunan keltuainen','',320,16,27,0.5,0,{u:18}),
+F('Kananmunan valkuainen','',48,11,0.2,0.5,0,{u:33}),
 ].map((x,i)=>({id:'s'+i,...x}));
+const APP_VERSION='2.1 (13.12.2026)';
 
 /* ============ Tila ============ */
 const KEY='rpk_state_v1';
@@ -144,9 +152,18 @@ function load(){
   if(!S||!S.foods){S=fresh()}
   S.goals=Object.assign({},DEF_GOALS,S.goals);S.meta=S.meta||{lastExport:null,lastFood:{}};S.meta.lastFood=S.meta.lastFood||{};S.weights=S.weights||[];
   for(const f of S.foods)if(f.u>5000){f.ut=f.u;delete f.u}
-  snapshot();save();
+  migrateSeeds();snapshot();save();
 }
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memOnly=true}}
+function migrateSeeds(){
+  if((S.meta.seedV||0)>=2)return;
+  for(const f of SEED){
+    const ex=S.foods.find(x=>x.id===f.id);
+    if(!ex){if(!S.foods.some(x=>x.n===f.n))S.foods.push({...f,ut:Date.now()})}
+    else if(ex.src==='arvio'){for(const k of['u','d'])if(ex[k]===undefined&&f[k]!==undefined){ex[k]=f[k];ex.ut=Date.now()}}
+  }
+  S.meta.seedV=2;
+}
 function save(){saveLocal();syKick()}
 function snapshot(){
   try{
@@ -186,18 +203,22 @@ function score(q,f){
   return s-0.03*unm;
 }
 function findFoods(q,n=5){return S.foods.map(f=>({f,s:score(q,f)})).filter(x=>x.s>0.3).sort((a,b)=>b.s-a.s).slice(0,n).map(x=>x.f)}
-const UNIT_ML={ml:1,dl:100,l:1000,rkl:15,tl:5,krm:1};
-function parseLine(line){
+const UNIT_ML={ml:1,dl:100,l:1000,rkl:15,tl:5,krm:1,kuppi:200,kupillinen:200,muki:300,mukillinen:300,lasi:200,lasillinen:200};
+const NUMW={yksi:1,kaksi:2,kolme:3,neljä:4,viisi:5,puoli:0.5,puolikas:0.5,puolikkaan:0.5};
+function parseLine(line,def){
   line=line.trim();if(!line)return null;
+  const nw=line.match(/^(yksi|kaksi|kolme|neljä|viisi|puoli|puolikas|puolikkaan)\s+(.+)$/i);
+  if(nw)line=NUMW[nw[1].toLowerCase()]+' '+nw[2];
   const pk=line.match(/^(?:paketillinen|paketti|pakettia?)\s+(.+)$/i);
   if(pk)return{q:line,amt:1,unit:'pkt',name:pk[1]};
-  const m=line.match(/^(\d+\/\d+|\d+(?:[.,]\d+)?)\s*(kg|g|dl|ml|l|rkl|tl|krm|kpl|kappaletta|kappale|pkt|pakettia|paketillinen|paketti)?\.?\s+(.+)$/i);
-  if(!m)return{q:line,amt:null,unit:null,name:line};
+  const m=line.match(/^(\d+\/\d+|\d+(?:[.,]\d+)?)\s*(kg|g|dl|ml|l|rkl|tl|krm|kpl|kappaletta|kappale|pkt|pakettia|paketillinen|paketti|kuppi|kupillinen|muki|mukillinen|lasi|lasillinen|siivu|siivua|viipale|viipaletta|palaa|pala)?\.?\s+(.+)$/i);
+  if(!m)return def?{q:line,amt:1,unit:'kpl',name:line}:{q:line,amt:null,unit:null,name:line};
   let a=m[1].includes('/')?(+m[1].split('/')[0])/(+m[1].split('/')[1]):num(m[1]);
   let u=(m[2]||'').toLowerCase();
   if(!u)u=a>=20?'g':'kpl';
   if(u.startsWith('kappale'))u='kpl';
   if(u.startsWith('paket')||u==='pkt')u='pkt';
+  if(/^(siivu|viipale|pala)/.test(u))u='kpl';
   return{q:line,amt:a,unit:u,name:m[3]};
 }
 function toGrams(p,f){
@@ -219,8 +240,8 @@ function toGrams(p,f){
   }
   return{g:0,warn:'Yksikköä ei tunnistettu.'};
 }
-function makeRow(line){
-  const p=parseLine(line);if(!p)return null;
+function makeRow(line,def){
+  const p=parseLine(line,def);if(!p)return null;
   const c=findFoods(p.name,5),f=c[0]||null,t=toGrams(p,f);
   return{q:p.q,foodId:f?f.id:'',cands:c.map(x=>x.id),g:Math.round(t.g*10)/10,amt:p.amt,unit:p.unit,warn:f?t.warn:'Ainesta ei löytynyt – valitse listalta tai lisää uusi.'};
 }
@@ -257,7 +278,7 @@ function viewDay(){
   return h;
 }
 function viewLog(){
-  const q=UI.q.trim();let h=`<h1>Kirjaa syöty</h1><input id="q" placeholder="Hae ruokaa tai ainesta…" value="${esc(UI.q)}" data-in="q" autocomplete="off"><div class="row" style="margin-top:8px"><button class="grow" data-act="offlog">🔎 Hae tuote</button><button class="grow" data-act="scanlog">📷 Skannaa viivakoodi</button></div>`;
+  const q=UI.q.trim();let h=`<h1>Kirjaa syöty</h1><div class="card"><b>Pikakirjaus</b><div class="mute">Kirjoita tai sanele mitä söit.</div><textarea id="qt" rows="2" style="min-height:62px;margin-top:6px" placeholder="esim. 1 kananmuna, banaani ja kahvi kermalla" data-in="qt">${esc(UI.qt||'')}</textarea><button class="pri" style="width:100%;margin-top:8px" data-act="qlgo">Tulkitse</button></div><input id="q" placeholder="Hae ruokaa tai ainesta…" value="${esc(UI.q)}" data-in="q" autocomplete="off"><div class="row" style="margin-top:8px"><button class="grow" data-act="offlog">🔎 Hae tuote</button><button class="grow" data-act="scanlog">📷 Skannaa viivakoodi</button></div>`;
   const used={};for(const x of S.log)if(x.rid)used[x.rid]=Math.max(used[x.rid]||0,x.ts);
   let rs=[...S.recipes].sort((a,b)=>Math.max(used[b.id]||0,b.ts||0)-Math.max(used[a.id]||0,a.ts||0));
   if(q)rs=rs.filter(r=>score(q,{n:r.name,kw:''})>0.3||r.name.toLowerCase().includes(q.toLowerCase()));
@@ -298,7 +319,7 @@ function viewSettings(){
   <div class="card"><b>Varmuuskopio</b><div class="mute">Viimeisin vienti: ${S.meta.lastExport?new Date(S.meta.lastExport).toLocaleDateString('fi-FI'):'ei vielä'}. Sovellus tallentaa lisäksi päivän tilannekuvan automaattisesti (${snaps.length} kpl, 14 uusinta säilyy).</div>
   <div class="row" style="margin-top:8px;flex-wrap:wrap"><button data-act="expjson">Vie kaikki (JSON)</button><button data-act="expcsv">Vie kirjaukset (CSV)</button><button data-act="impopen">Tuo / palauta</button></div>
   ${snaps.length?`<label>Palauta tilannekuva</label><div class="row"><select id="snapsel">${snaps.map(k=>`<option value="${k}">${k.slice(9)}</option>`).join('')}</select><button data-act="snaprestore">Palauta</button></div>`:''}</div>
-  <div class="card"><b>Tietoa</b><div class="mute" style="margin-top:4px">Hiilihydraatit = imeytyvät hiilihydraatit (suomalaisessa pakkausmerkinnässä ja Finelissä kuitu ei sisälly lukuun), joten se vastaa suoraan nettohiilihydraatteja. Kuitu näytetään erikseen.<br><br>Aloituksen ruoka-aineiden arvot ovat arvioita (merkitty “arvio”). Tarkista ne pakkauksesta tai Finelistä ennen kuin luotat niihin.<br><br>Pikalinkki Pikakomentoon: avaa osoite, jonka perässä on <b>#kirjaa</b>.</div></div>`;
+  <div class="card"><b>Tietoa</b><div class="mute" style="margin-top:4px">Hiilihydraatit = imeytyvät hiilihydraatit (suomalaisessa pakkausmerkinnässä ja Finelissä kuitu ei sisälly lukuun), joten se vastaa suoraan nettohiilihydraatteja. Kuitu näytetään erikseen.<br><br>Aloituksen ruoka-aineiden arvot ovat arvioita (merkitty “arvio”). Tarkista ne pakkauksesta tai Finelistä ennen kuin luotat niihin.<br><br>Pikalinkki Pikakomentoon: avaa osoite, jonka perässä on <b>#kirjaa</b>.<br><br>Versio ${APP_VERSION}</div></div>`;
 }
 function updGoalPrev(){
   const G=S.goals,g=goalsG(),sum=G.pPct+G.fPct+G.cPct,el=$('#gprev');if(!el)return;
@@ -320,12 +341,22 @@ function confirmModal(text,fn,label='Poista'){pendingFn=fn;openModal(`<p>${esc(t
 /* ---- Kirjausikkuna ---- */
 function logOpen(k,id){
   const o=k==='r'?recipe(id):food(id);if(!o)return;
-  LG={k,id,g:S.meta.lastFood[k+id]||200};
+  const fu=k==='f'&&o.u>0?o.u:0;
+  LG={k,id,g:S.meta.lastFood[k+id]||fu||200};
   openModal(`<b>${esc(o.name||o.n)}</b><div class="mute" id="lgp"></div>
   <label>Syöty määrä (g)</label><input id="lgg" inputmode="decimal" value="${LG.g}" data-in="lgg">
-  <div class="chips">${[50,100,150,200,250,300].map(x=>`<button class="sm" data-act="lgset" data-g="${x}">${x}</button>`).join('')}</div>
+  ${lgChips(k,o)}
   <div class="row"><button class="grow" data-act="close">Peruuta</button><button class="grow pri" data-act="lgsave">Kirjaa ${esc(fmtShort(UI.date))}</button></div>`);
   lgPrev();
+}
+function lgChips(k,o){
+  let c=[];
+  if(k==='f'&&o.u>0)c=[['½ kpl',o.u/2],['1 kpl',o.u],['2 kpl',o.u*2],['3 kpl',o.u*3]];
+  else if(k==='r'){const w=cookedG(o);c=[['¼ erä',w/4],['⅓ erä',w/3],['½ erä',w/2]]}
+  if(k==='f'&&o.pk>0)c.push(['1 pkt',o.pk]);
+  const note=k==='f'&&o.u>0?`<div class="mute">1 kpl ≈ ${r0(o.u)} g</div>`:k==='r'?`<div class="mute">Koko erä ${r0(cookedG(o))} g</div>`:'';
+  const g=[50,100,150,200,250,300];
+  return note+`<div class="chips">${c.map(([l,v])=>`<button class="sm" data-act="lgset" data-g="${r0(v)}">${l}</button>`).join('')}</div><div class="chips">${g.map(x=>`<button class="sm" data-act="lgset" data-g="${x}">${x} g</button>`).join('')}</div>`;
 }
 const fmtShort=d=>d===todayStr()?'tänään':fmtDate(d);
 function lgM(g){return LG.k==='r'?recipeM(recipe(LG.id),g):foodM(food(LG.id),g)}
@@ -469,6 +500,10 @@ document.addEventListener('click',async e=>{
     case'syconnect':syConnect();break;
     case'synow':syncNow(true);break;
     case'sydisc':confirmModal('Katkaistaanko yhteys GitHubiin? Tiedot säilyvät laitteella ja GitHubissa, mutta uudet muutokset eivät enää synkronoidu.',()=>{SY=null;try{localStorage.removeItem(SYK)}catch(e){}setSy('off');render()},'Katkaise');break;
+    case'qlgo':qlOpen();break;
+    case'qlrowdel':QL.rows.splice(+d.i,1);if(!QL.rows.length)closeModal();else renderQl();break;
+    case'qladd':{const f=findFoods(d.n,1)[0];if(f){QL.rows.push({q:'+ '+f.n,foodId:f.id,cands:[],g:+d.g,amt:null,unit:null,warn:''});renderQl()}break}
+    case'qlsave':qlSave();break;
     case'offlog':offOpen({ret:'log',q:UI.q});break;
     case'scanlog':SCANCTX={ret:'log'};scanOpen();break;
     case'offed':ED.name=$('#edn').value;ED.cooked=$('#edc').value;offOpen({ret:'ed'});break;
@@ -497,12 +532,15 @@ document.addEventListener('input',e=>{
   else if(k==='goal'){const v=num(t.value);if(!isNaN(v)){S.goals[t.dataset.k]=v;S.meta.settingsU=Date.now();save();updGoalPrev()}}
   else if(k==='lgg')lgPrev();
   else if(k==='offq')OFFS.q=t.value;
+  else if(k==='qt')UI.qt=t.value;
+  else if(k==='qlg'){QL.rows[+t.dataset.i].g=t.value;qlPrev()}
   else if(k==='edn'){ED.name=t.value}
   else if(k==='edc'){ED.cooked=t.value;edPrev()}
   else if(k==='edg'){ED.rows[+t.dataset.i].g=t.value;edPrev()}
 });
 document.addEventListener('change',e=>{
-  const t=e.target;if(t.dataset&&t.dataset.in==='edfood'){const r=ED.rows[+t.dataset.i];r.foodId=t.value;const f=food(t.value);
+  const t=e.target;if(t.dataset&&t.dataset.in==='qlfood'){const r=QL.rows[+t.dataset.i];r.foodId=t.value;const f=food(t.value);if(r.amt!=null){const c=toGrams({amt:r.amt,unit:r.unit},f);r.g=Math.round(c.g*10)/10;r.warn=c.warn||''}else r.warn='';renderQl();return}
+  if(t.dataset&&t.dataset.in==='edfood'){const r=ED.rows[+t.dataset.i];r.foodId=t.value;const f=food(t.value);
     if(r.amt!=null){const c=toGrams({amt:r.amt,unit:r.unit},f);r.g=Math.round(c.g*10)/10;r.warn=c.warn||''}else r.warn='';
     ED.name=$('#edn').value;ED.cooked=$('#edc').value;renderEd()}
 });
@@ -635,6 +673,67 @@ function syCard(){
 }
 window.addEventListener('online',()=>syKick(500));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syKick(300)});
+
+/* ============ Pikakirjaus ============ */
+let QL=null;
+const MODS={kermalla:['Kerma 35 %',15],voissa:['Voi',5],voilla:['Voi',5],'öljyssä':['Rypsiöljy',5],'öljyllä':['Rypsiöljy',5]};
+const DROP=new Set(['paistettu','paistettuna','paistetun','paistettua','keitetty','keitettynä','keitetyn','keitettyä','kanssa']);
+function qlParse(text){
+  const parts=[];
+  for(let raw of text.split(/\n|,|;|\s+ja\s+|\s+sekä\s+|\s+\+\s+|\s*&\s*/i)){
+    raw=raw.trim();if(!raw)continue;
+    let m=!/^\d/.test(raw)&&raw.match(/^(\D+?)\s+(\d+(?:[.,]\d+)?\s*(?:kg|g|dl|ml|l|rkl|tl|krm|kpl|pkt)\.?\s+\S.*)$/i);
+    if(m){parts.push(m[1],m[2]);continue}
+    m=!/^\d/.test(raw)&&raw.match(/^(\D+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|dl|ml|l|rkl|tl|kpl|pkt)\.?$/i);
+    if(m){parts.push(`${m[2]} ${m[3]} ${m[1]}`);continue}
+    parts.push(raw);
+  }
+  const rows=[];
+  for(const part of parts){
+    const words=part.split(/\s+/),keep=[],extra=[];
+    for(let i=0;i<words.length;i++){
+      const w=words[i].toLowerCase();
+      if(w==='kerman'&&(words[i+1]||'').toLowerCase()==='kanssa'){extra.push(MODS.kermalla);continue}
+      if(MODS[w]){extra.push(MODS[w]);continue}
+      if(DROP.has(w))continue;
+      keep.push(words[i]);
+    }
+    const clean=keep.join(' ').trim();
+    if(clean){const r=makeRow(clean,true);if(r){r.q=part;rows.push(r)}}
+    for(const [nm,g] of extra){const f=findFoods(nm,1)[0];if(f)rows.push({q:'+ '+f.n,foodId:f.id,cands:[],g,amt:null,unit:null,warn:''})}
+  }
+  return rows;
+}
+function qlOpen(){
+  const text=($('#qt')&&$('#qt').value||UI.qt||'').trim();
+  if(!text){toast('Kirjoita mitä söit');return}
+  const rows=qlParse(text);
+  if(!rows.length){toast('En tunnistanut mitään ruokaa');return}
+  QL={rows,text};renderQl();
+}
+function renderQl(){
+  const opts=sel=>`<option value="">– valitse –</option>`+S.foods.slice().sort((a,b)=>a.n.localeCompare(b.n,'fi')).map(f=>`<option value="${f.id}"${f.id===sel?' selected':''}>${esc(f.n)}</option>`).join('');
+  openModal(`<b>Pikakirjaus – tarkista ja kirjaa</b><div class="mute">Painot ovat arvioita. Korjaa tarvittaessa.</div>
+  <div id="qlrows">${QL.rows.map((r,i)=>`<div class="erow"><div class="row sp"><span class="mute grow">${esc(r.q)}</span><button class="ghost sm" data-act="qlrowdel" data-i="${i}">✕</button></div>
+   <div class="row"><select data-in="qlfood" data-i="${i}" class="grow">${opts(r.foodId)}</select><input data-in="qlg" data-i="${i}" inputmode="decimal" value="${r.g||''}" style="width:84px" placeholder="g"><span class="mute">g</span></div>${r.warn?`<div class="warn">${esc(r.warn)}</div>`:''}</div>`).join('')}</div>
+  <div class="chips"><button class="sm" data-act="qladd" data-n="Voi" data-g="5">+ voi 5 g</button><button class="sm" data-act="qladd" data-n="Rypsiöljy" data-g="5">+ öljy 5 g</button><button class="sm" data-act="qladd" data-n="Kerma 35 %" data-g="15">+ kerma 1 rkl</button></div>
+  <div id="qltot" class="card mute" style="margin:8px 0"></div>
+  <div class="row"><button class="grow" data-act="close">Peruuta</button><button class="grow pri" data-act="qlsave">Kirjaa ${esc(fmtShort(UI.date))}</button></div>`);
+  qlPrev();
+}
+function qlPrev(){
+  const el=$('#qltot');if(!el)return;const t=M0();
+  for(const r of QL.rows){const f=food(r.foodId),g=num(r.g);if(f&&g>0)addM(t,foodM(f,g))}
+  el.innerHTML=`Yhteensä: <b>${r0(t.kcal)} kcal</b> · P ${r1(t.p)} · R ${r1(t.f)} · H ${r1(t.c)} · kuitu ${r1(t.fi)} g`;
+}
+function qlSave(){
+  if(QL.rows.some(r=>!r.foodId||!(num(r.g)>0))){toast('Joltain riviltä puuttuu ruoka-aine tai määrä');return}
+  const now=new Date(),ts=UI.date===todayStr()?now.getTime():new Date(UI.date+'T'+now.toTimeString().slice(0,8)).getTime();
+  let kcal=0;
+  QL.rows.forEach((r,i)=>{const f=food(r.foodId),g=num(r.g),m=foodM(f,g);kcal+=m.kcal;
+    S.log.push({id:uid('l'),ts:ts+i,date:UI.date,rid:null,fid:f.id,name:f.n,g,m})});
+  save();closeModal();UI.qt='';toast('Kirjattu: '+r0(kcal)+' kcal');setTab('paiva');
+}
 
 /* ============ Open Food Facts ja viivakoodi ============ */
 const OFFURL='https://world.openfoodfacts.org';

@@ -47,6 +47,13 @@ textarea{min-height:90px;resize:vertical}label{display:block;font-size:13px;colo
 .pill{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:6;font-size:12px;padding:3px 9px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--mute);display:none}.pill.err{color:var(--warn);border-color:var(--warn)}
 .chart svg{display:block;margin-top:6px;touch-action:manipulation}.chart text{font-size:9px;fill:var(--mute)}.tip{margin-top:4px}
 .chips button.on{background:var(--acc);color:#fff;border-color:var(--acc)}@media(prefers-color-scheme:dark){.chips button.on{color:#06220f}}
+:root{--okb:#dcfce7;--okf:#166534;--pb:#fef3c7;--pf:#92400e;--mb:#fee2e2;--mf:#b42318}
+@media(prefers-color-scheme:dark){:root{--okb:#16301f;--okf:#4ade80;--pb:#3a2d0c;--pf:#fbbf24;--mb:#3b1717;--mf:#f87171}}
+.chips button.on2{border-color:var(--acc);font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px}.calh{font-size:10px;color:var(--mute);text-align:center}
+.cd{aspect-ratio:1;border-radius:7px;font-size:10px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--line);color:var(--mute);cursor:default}
+.cd b{font-size:13px;font-weight:700}.cd.ok{background:var(--okb);color:var(--okf)}.cd.part{background:var(--pb);color:var(--pf)}.cd.miss{background:var(--mb);color:var(--mf)}.cd.today{outline:2px solid var(--ink);outline-offset:-2px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:6px 0}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .banner{background:var(--acc2);color:var(--ink);border-radius:12px;padding:9px 12px;font-size:14px;margin:8px 0}
 </style>
 </head>
@@ -139,7 +146,7 @@ F('Maito 1,5 %','maitoa kevytmaito',46,3.4,1.5,4.8,0,{d:1.03,u:200}),
 F('Kananmunan keltuainen','',320,16,27,0.5,0,{u:18}),
 F('Kananmunan valkuainen','',48,11,0.2,0.5,0,{u:33}),
 ].map((x,i)=>({id:'s'+i,...x}));
-const APP_VERSION='2.1 (13.12.2026)';
+const APP_VERSION='2.2 (13.12.2026)';
 
 /* ============ Tila ============ */
 const KEY='rpk_state_v1';
@@ -517,7 +524,9 @@ document.addEventListener('click',async e=>{
     case'offfill':{const x=OFFS.res[+d.i];feOpen(null,{n:x.name,bc:x.bc,src:'off',kcal:x.kcal??'',p:x.p??'',f:x.f??'',c:x.c??'',fi:x.fi??'',pk:x.pk||''});break}
     case'offmanual':feOpen(null,{bc:OFFS.nf,src:'off'});break;
     case'offback':if(OFFS.ret==='ed'&&ED)renderEd();else closeModal();break;
-    case'range':UI.range=+d.n;render();break;
+    case'range':UI.range=+d.n;uiSave();render();break;
+    case'mode':UIP.mode=d.k;uiSave();render();break;
+    case'ser':{const on=Object.keys(UIP.ser).filter(k=>UIP.ser[k]);if(UIP.ser[d.k]&&on.length<=1)break;UIP.ser[d.k]=UIP.ser[d.k]?0:1;uiSave();render();break}
     case'wsave':wSave();break;
     case'wdel':{const i=S.weights.findIndex(x=>x.id===d.id);if(i<0)break;const [x]=S.weights.splice(i,1);save();render();toast('Painokirjaus poistettu',()=>{S.weights.push(x);save();render()});break}
     case'impopen':impOpen();break;
@@ -552,7 +561,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS
 
 /* ============ GitHub-synkronointi ============ */
 const SYK='rpk_sync';
-let SY=null,syBusy=false,syAgain=false,syT=null,syState={s:'off',msg:''};
+let SY=null,syRetries=0,syBusy=false,syAgain=false,syT=null,syState={s:'off',msg:''};
 function syLoad(){try{SY=JSON.parse(localStorage.getItem(SYK));if(SY&&!SY.token)SY=null}catch(e){SY=null}}
 function sySave(){try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}}
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h)};
@@ -605,23 +614,32 @@ async function syPull(){
   }
   if(changed){saveLocal();sySave();if(!$('#modal').classList.contains('on'))render()}
 }
-async function putFile(p,retry){
-  const text=localText(p);if(text===undefined)return;
-  const body={message:'Päivitys: '+p.replace('data/',''),content:b64(text),branch:SY.branch};
-  if(SY.sha[p])body.sha=SY.sha[p];
-  const r=await gh(`${base()}/contents/${p.split('/').map(encodeURIComponent).join('/')}`,{method:'PUT',body:JSON.stringify(body)});
-  if(r.ok){const j=await r.json();SY.sha[p]=j.content.sha;SY.h[p]=hash(text);sySave();return}
-  if((r.status===409||r.status===422)&&!retry){
-    const rem=await fetchRemote(p);
-    if(rem){applyRemote(p,rem.text,true);SY.sha[p]=rem.sha;saveLocal()}else delete SY.sha[p];
-    return putFile(p,true);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let syLastPut=0;
+async function putFile(p){
+  // GitHub vaatii noin sekunnin tauon peräkkäisten tallennusten välille, muuten tulee 409
+  for(let att=0;att<5;att++){
+    const text=localText(p);if(text===undefined)return;
+    const wait=1100-(Date.now()-syLastPut);if(wait>0)await sleep(wait);
+    const body={message:'Päivitys: '+p.replace('data/',''),content:b64(text),branch:SY.branch};
+    if(SY.sha[p])body.sha=SY.sha[p];
+    const r=await gh(`${base()}/contents/${p.split('/').map(encodeURIComponent).join('/')}`,{method:'PUT',body:JSON.stringify(body)});
+    syLastPut=Date.now();
+    if(r.ok){const j=await r.json();SY.sha[p]=j.content.sha;SY.h[p]=hash(text);sySave();return}
+    if(r.status===409||r.status===422){
+      const rem=await fetchRemote(p);
+      if(rem){if(rem.sha!==SY.sha[p]){applyRemote(p,rem.text,true);SY.sha[p]=rem.sha;saveLocal()}}else delete SY.sha[p];
+      await sleep(1000*(att+1));continue;
+    }
+    if((r.status===403||r.status===429)&&att<4){await sleep(Math.min(+r.headers.get('retry-after')||5,30)*1000);continue}
+    throw httpErr(r);
   }
-  throw httpErr(r);
+  const e=userErr('GitHub palautti ristiriidan (409). Yritetään uudelleen automaattisesti.');e.retry=true;throw e;
 }
 async function syPush(){
   const F=filesOf(S);for(const p in SY.h)if(p.startsWith('data/log/')&&!(p in F))F[p]='[]';
   const dirty=Object.keys(F).filter(p=>hash(F[p])!==SY.h[p]);
-  for(const p of dirty)await putFile(p,false);
+  for(const p of dirty)await putFile(p);
 }
 function setSy(s,msg=''){
   syState={s,msg};const el=$('#sy');
@@ -636,10 +654,11 @@ async function syncNow(manual){
   syBusy=true;setSy('busy');
   try{
     if(!navigator.onLine){const e=new Error('offline');e.offline=true;throw e}
-    await syPull();await syPush();SY.last=Date.now();sySave();setSy('idle');
+    await syPull();await syPush();SY.last=Date.now();sySave();syRetries=0;setSy('idle');
     if(UI.tab==='asetukset'&&!$('#modal').classList.contains('on'))render();
   }catch(e){
     if(e.offline||e instanceof TypeError)setSy('offline');
+    else if(e.retry&&syRetries<6){syRetries++;setSy('busy');setTimeout(()=>syncNow(),20000)}
     else setSy('error',e.user?e.message:'Virhe: '+(e.message||e));
   }finally{syBusy=false;if(syAgain){syAgain=false;syKick(500)}}
 }
@@ -671,6 +690,9 @@ function syCard(){
   <div class="mute" style="margin-top:6px">Avain tallentuu vain tämän laitteen selaimeen, eikä se mene mukaan varmuuskopioihin.</div>`;
   return h+'</div>';
 }
+const UIP={mode:'pct',ser:{k:1,p:1,f:1,c:1,fi:1}};
+function uiLoad(){try{const o=JSON.parse(localStorage.getItem('rpk_ui'));if(o){if(o.mode)UIP.mode=o.mode;if(o.ser)UIP.ser=Object.assign(UIP.ser,o.ser);if(o.range!==undefined)UI.range=o.range}}catch(e){}}
+function uiSave(){try{localStorage.setItem('rpk_ui',JSON.stringify({mode:UIP.mode,ser:UIP.ser,range:UI.range}))}catch(e){}}
 window.addEventListener('online',()=>syKick(500));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syKick(300)});
 
@@ -860,6 +882,83 @@ function weightSvg(days,byDay){
   s+=`<text x="${pl}" y="${H-5}">${dshort(days[0])}</text><text x="${W-pr}" y="${H-5}" text-anchor="end">${dshort(days[n-1])}</text></svg>`;
   return s;
 }
+
+/* ---- Ravintokaaviot: yhdessä, pinottu, erillään ---- */
+const SER=[['k','Energia','var(--ink)'],['p','Proteiini','var(--p)'],['f','Rasva','var(--f)'],['c','Hiilihydraatit','var(--c)'],['fi','Kuitu','var(--fi)']];
+const sv=(m,k)=>m[k==='k'?'kcal':k];
+function runs(a){const r=[];let cur=[];a.forEach((v,i)=>{if(v==null){if(cur.length)r.push(cur);cur=[]}else cur.push([i,v])});if(cur.length)r.push(cur);return r}
+function pctSvg(nd,tot,on,goal){
+  const W=360,H=200,pl=34,pr=8,pt=10,pb=18,n=nd.length,band=(W-pl-pr)/n,x=i=>pl+(i+.5)*band;
+  const data=on.map(([k,l,c])=>({k,l,c,v:nd.map(d=>tot[d]&&goal[k]>0?sv(tot[d].m,k)/goal[k]*100:null)}));
+  const mx=niceMax(Math.max(120,...data.flatMap(s=>s.v.filter(v=>v!=null)))*1.03),y=v=>pt+(H-pt-pb)*(1-v/mx);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ravintoarvot prosentteina tavoitteesta">`;
+  s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/><line x1="${pl}" x2="${W-pr}" y1="${y(mx)}" y2="${y(mx)}" stroke="var(--line)"/>`;
+  s+=`<text x="${pl-4}" y="${y(mx)+3}" text-anchor="end">${r0(mx)} %</text><text x="${pl-4}" y="${y(0)+3}" text-anchor="end">0</text>`;
+  s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(100)}" y2="${y(100)}" stroke="var(--mute)" stroke-dasharray="4 3"/><text x="${pl-4}" y="${y(100)+3}" text-anchor="end">100</text><text x="${W-pr}" y="${y(100)-3}" text-anchor="end">tavoite</text>`;
+  for(const se of data){
+    for(const run of runs(se.v)){
+      if(run.length>1)s+=`<polyline fill="none" stroke="${se.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${run.map(([i,v])=>x(i)+','+y(v)).join(' ')}"/>`;
+      if(run.length===1||n<=31)for(const [i,v] of run)s+=`<circle cx="${x(i)}" cy="${y(v)}" r="${n<=31?2.8:3}" fill="${se.c}" stroke="var(--card)" stroke-width="1.5"/>`;
+    }
+  }
+  nd.forEach((d,i)=>{const tip=tot[d]?`${dshort(d)}: `+on.map(([k,l])=>`${l} ${r0(sv(tot[d].m,k)/goal[k]*100)} %`).join(' · '):`${dshort(d)}: ei kirjauksia`;
+    s+=`<rect x="${x(i)-band/2}" y="${pt}" width="${band}" height="${H-pt-pb}" fill="transparent" data-tip="${tip}"/>`});
+  s+=`<text x="${pl}" y="${H-5}">${dshort(nd[0])}</text><text x="${W-pr}" y="${H-5}" text-anchor="end">${dshort(nd[n-1])}</text></svg>`;
+  return s;
+}
+function avgLine(nd,tot){
+  const used=nd.filter(d=>tot[d]);if(!used.length)return'ei kirjauksia';
+  const t=M0();used.forEach(d=>addM(t,tot[d].m));const kc=t.p*4+t.f*9+t.c*4,pc=v=>kc>0?r0(v/kc*100):0;
+  return `keskiarvo ${r0(t.kcal/used.length)} kcal (${used.length} pv) · energiasta rasva ${pc(t.f*9)} %, proteiini ${pc(t.p*4)} %, hiilihydraatit ${pc(t.c*4)} %`;
+}
+function pctCard(nd,tot,g){
+  const goal={k:g.kcal,p:g.p,f:g.f,c:g.c,fi:g.fi},on=SER.filter(([k])=>UIP.ser[k]);
+  const chips=SER.map(([k,l,c])=>`<button class="sm ${UIP.ser[k]?'on2':''}" data-act="ser" data-k="${k}" aria-pressed="${UIP.ser[k]?'true':'false'}"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px;${UIP.ser[k]?'':'opacity:.3'}"></i>${l}</button>`).join('');
+  return `<div class="card chart"><b>Prosenttia tavoitteesta</b><div class="mute">100 % = päivän tavoite. Valitse näytettävät arvot napeilla.</div><div class="chips">${chips}</div>${pctSvg(nd,tot,on,goal)}<div class="mute tip">Napauta päivää nähdäksesi arvot.</div><div class="mute">${avgLine(nd,tot)}</div></div>`;
+}
+const STK=[['f','Rasva','var(--f)'],['p','Proteiini','var(--p)'],['c','Hiilihydraatit','var(--c)'],['o','Muu (kuitu ym.)','var(--mute)']];
+function stackSvg(nd,tot,g){
+  const W=360,H=170,pl=34,pr=6,pt=8,pb=18,n=nd.length,band=(W-pl-pr)/n;
+  const seg=m=>{const f=m.f*9,pp=m.p*4,c=m.c*4;return{f,p:pp,c,o:Math.max(0,m.kcal-f-pp-c)}};
+  const tt=nd.map(d=>tot[d]?Math.max(tot[d].m.kcal,0):0),mx=niceMax(Math.max(g.kcal*1.1,...tt,1)),y=v=>pt+(H-pt-pb)*(1-v/mx);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Päivän energia jaettuna rasvaan, proteiiniin ja hiilihydraatteihin">`;
+  s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/><line x1="${pl}" x2="${W-pr}" y1="${y(mx)}" y2="${y(mx)}" stroke="var(--line)"/><text x="${pl-4}" y="${y(mx)+3}" text-anchor="end">${r0(mx)}</text><text x="${pl-4}" y="${y(0)+3}" text-anchor="end">0</text>`;
+  nd.forEach((d,i)=>{const x0=pl+i*band;
+    if(tot[d]){const sg=seg(tot[d].m);let acc=0;
+      for(const [k,l,c] of STK){const v=sg[k];if(v<=0)continue;const y1=y(acc+v),y0=y(acc),h=Math.max(0,y0-y1-(acc>0?1.5:0));
+        s+=`<rect x="${x0+1}" y="${y1}" width="${Math.max(1.5,band-2)}" height="${h}" fill="${c}"${k==='o'?' opacity=".45"':''}/>`;acc+=v}}
+    const tip=tot[d]?(m=>{const sg=seg(m),sum=m.f*9+m.p*4+m.c*4||1;return `${dshort(d)}: ${r0(m.kcal)} kcal – rasva ${r0(sg.f/sum*100)} %, proteiini ${r0(sg.p/sum*100)} %, hiilihydraatit ${r0(sg.c/sum*100)} %`})(tot[d].m):`${dshort(d)}: ei kirjauksia`;
+    s+=`<rect x="${x0}" y="${pt}" width="${band}" height="${H-pt-pb}" fill="transparent" data-tip="${tip}"/>`});
+  s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(g.kcal)}" y2="${y(g.kcal)}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="4 3"/><text x="${W-pr}" y="${y(g.kcal)-3}" text-anchor="end">tavoite ${r0(g.kcal)} kcal</text>`;
+  s+=`<text x="${pl}" y="${H-5}">${dshort(nd[0])}</text><text x="${W-pr}" y="${H-5}" text-anchor="end">${dshort(nd[n-1])}</text></svg>`;
+  return s;
+}
+function stackCard(nd,tot,g){
+  const leg=STK.map(([k,l,c])=>`<span><i style="background:${c};${k==='o'?'opacity:.45':''}"></i>${l}</span>`).join('');
+  return `<div class="card chart"><b>Päivän energia ja sen jakautuminen</b><div class="mute">Pylvään korkeus on päivän energia (kcal). Värit näyttävät, kuinka paljon energiaa tuli rasvasta (9 kcal/g), proteiinista ja hiilihydraateista (4 kcal/g).</div><div class="leg">${leg}</div>${stackSvg(nd,tot,g)}<div class="mute tip">Napauta päivää nähdäksesi jakauman.</div><div class="mute">${avgLine(nd,tot)}</div></div>`;
+}
+function sepCards(nd,tot,g){
+  const defs=[['Energia','kcal',g.kcal,'var(--ink)','kcal'],['Proteiini','p',g.p,'var(--p)','g'],['Rasva','f',g.f,'var(--f)','g'],['Hiilihydraatit (netto)','c',g.c,'var(--c)','g'],['Kuitu','fi',g.fi,'var(--fi)','g']];
+  return defs.map(([nm,k,goal,col,u])=>{
+    const vals=nd.map(d=>tot[d]?tot[d].m[k]:null),used=vals.filter(v=>v!=null),avg=used.length?used.reduce((a,b)=>a+b,0)/used.length:0;
+    return `<div class="card chart"><div class="row sp"><b>${nm}</b><span class="mute">${used.length?`keskiarvo ${r0(avg)} ${u} (${used.length} pv)`:'ei kirjauksia'}</span></div>${barSvg(nd,vals,goal,col,u)}<div class="mute tip">&nbsp;</div></div>`}).join('');
+}
+/* ---- Tavoitepäivien kalenteri ---- */
+function dayStatus(m,g){const c=m.c<=g.c,k=m.kcal<=g.kcal*1.05;return c&&k?'ok':(c||k)?'part':'miss'}
+function calCard(nd,tot,g){
+  const st=nd.map(d=>tot[d]?dayStatus(tot[d].m,g):null),logged=st.filter(Boolean),ok=logged.filter(x=>x==='ok').length;
+  let best=0,run=0;for(const x of st){if(x==='ok'){run++;best=Math.max(best,run)}else run=0}
+  let cur=0;for(let i=st.length-1;i>=0;i--){if(st[i]===null&&i===st.length-1&&nd[i]===todayStr())continue;if(st[i]==='ok')cur++;else break}
+  const SYM={ok:'✓',part:'~',miss:'✕'},first=new Date(nd[0]+'T12:00:00'),pad=(first.getDay()+6)%7;
+  let c='<div class="cal">'+['ma','ti','ke','to','pe','la','su'].map(x=>`<div class="calh">${x}</div>`).join('')+'<div></div>'.repeat(pad);
+  nd.forEach((d,i)=>{const dt=d.split('-'),lab=(+dt[2]===1||i===0)?`${+dt[2]}.${+dt[1]}.`:+dt[2],m=tot[d]&&tot[d].m,cl=st[i]||'';
+    const tip=m?`${dshort(d)}: ${r0(m.kcal)} kcal, hiilihydraatit ${r1(m.c)} g (tavoite ${r0(g.c)}) – ${cl==='ok'?'tavoitteissa':cl==='part'?'toinen tavoite täyttyi':'tavoitteet ylittyivät'}`:`${dshort(d)}: ei kirjauksia`;
+    c+=`<div class="cd ${cl}${d===todayStr()?' today':''}" data-tip="${tip}"><b>${lab}</b><span>${SYM[cl]||''}</span></div>`});
+  c+='</div>';
+  return `<div class="card chart"><b>Tavoitepäivät</b><div class="mute">${logged.length?`${ok} / ${logged.length} kirjattua päivää tavoitteissa · pisin putki ${best} pv · nykyinen putki ${cur} pv`:'Ei kirjauksia valitulla jaksolla.'}</div>${c}
+  <div class="leg"><span><i style="background:var(--okb);border:1px solid var(--okf)"></i>✓ tavoitteissa</span><span><i style="background:var(--pb);border:1px solid var(--pf)"></i>~ toinen täyttyi</span><span><i style="background:var(--mb);border:1px solid var(--mf)"></i>✕ kumpikaan</span><span><i style="background:var(--line)"></i>ei kirjauksia</span></div>
+  <div class="mute tip">Napauta päivää nähdäksesi tiedot. ✓ = hiilihydraatit enintään tavoite ja energia enintään tavoite +5 %.</div></div>`;
+}
 function viewTrack(){
   const R=UI.range===undefined?30:UI.range,today=todayStr();
   const wk={};for(const w of [...S.weights].sort((a,b)=>a.ts-b.ts))wk[w.date]=w.kg;
@@ -876,18 +975,15 @@ function viewTrack(){
   h+='</div>';
   const tot={};for(const x of S.log){const o=tot[x.date]||(tot[x.date]={m:M0(),n:0});addM(o.m,x.m);o.n++}
   const nd=R?days:daysBetween(Object.keys(tot).sort()[0]||today,today),g=goalsG();
-  const defs=[['Energia','kcal',g.kcal,'var(--k)','kcal'],['Proteiini','p',g.p,'var(--p)','g'],['Rasva','f',g.f,'var(--f)','g'],['Hiilihydraatit (netto)','c',g.c,'var(--c)','g']];
-  h+='<h2>Ravinto päivittäin</h2>';
-  for(const [nm,k,goal,col,u] of defs){
-    const vals=nd.map(d=>tot[d]?tot[d].m[k]:null),used=vals.filter(v=>v!=null);
-    const avg=used.length?used.reduce((a,b)=>a+b,0)/used.length:0;
-    h+=`<div class="card chart"><div class="row sp"><b>${nm}</b><span class="mute">${used.length?`keskiarvo ${r0(avg)} ${u} (${used.length} pv)`:'ei kirjauksia'}</span></div>${barSvg(nd,vals,goal,col,u)}<div class="mute tip">&nbsp;</div></div>`;
-  }
+  const MODES=[['pct','Yhdessä (% tavoitteesta)'],['stack','Pinottu energia'],['sep','Erillään']];
+  h+=`<h2>Ravinto päivittäin</h2><div class="chips">${MODES.map(([k,l])=>`<button class="sm ${UIP.mode===k?'on':''}" data-act="mode" data-k="${k}">${l}</button>`).join('')}</div>`;
+  h+=UIP.mode==='stack'?stackCard(nd,tot,g):UIP.mode==='sep'?sepCards(nd,tot,g):pctCard(nd,tot,g);
+  h+=calCard(nd,tot,g);
   return h;
 }
 
 /* ============ Käynnistys ============ */
-load();
+load();uiLoad();
 {const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))UI.tab=h}
 render();setSy(SY?'idle':'off');if(SY)syKick(300);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}

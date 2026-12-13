@@ -146,7 +146,28 @@ F('Maito 1,5 %','maitoa kevytmaito',46,3.4,1.5,4.8,0,{d:1.03,u:200}),
 F('Kananmunan keltuainen','',320,16,27,0.5,0,{u:18}),
 F('Kananmunan valkuainen','',48,11,0.2,0.5,0,{u:33}),
 ].map((x,i)=>({id:'s'+i,...x}));
-const APP_VERSION='2.2 (13.12.2026)';
+const APP_VERSION='2.3 (13.12.2026)';
+const MEALS=[['aamiainen','Aamiainen'],['lounas','Lounas'],['paivallinen','Päivällinen'],['iltapala','Iltapala'],['snack','Snäkit']];
+const mealLabel=k=>(MEALS.find(m=>m[0]===k)||[0,'Snäkit'])[1];
+// aikavälit [alku, loppu): loppu ei kuulu aterialle; väli voi ylittää keskiyön
+const DEF_MEALS={wd:{aamiainen:['06:00','11:00'],lounas:['11:00','14:00'],paivallinen:['16:00','20:00'],iltapala:['20:00','06:00']},
+  we:{aamiainen:['08:00','12:00'],lounas:['12:00','16:00'],paivallinen:['17:00','21:00'],iltapala:['21:00','07:00']}};
+const tmin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+function ensureMeals(){
+  const d=JSON.parse(JSON.stringify(DEF_MEALS));S.meals=S.meals||{};
+  for(const sch of['wd','we']){S.meals[sch]=Object.assign({},d[sch],S.meals[sch]||{});
+    for(const k of Object.keys(d[sch])){const v=S.meals[sch][k];if(!Array.isArray(v)||v.length!==2||!/^\d\d:\d\d$/.test(v[0])||!/^\d\d:\d\d$/.test(v[1]))S.meals[sch][k]=d[sch][k]}}
+}
+function autoMeal(ts){
+  const d=new Date(ts),dow=d.getDay(),sch=(dow===0||dow===6)?S.meals.we:S.meals.wd,m=d.getHours()*60+d.getMinutes();
+  for(const [k] of MEALS){if(k==='snack')continue;const [a,b]=sch[k].map(tmin);if(a<=b?(m>=a&&m<b):(m>=a||m<b))return k}
+  return'snack';
+}
+const mealOf=x=>x.meal||autoMeal(x.ts);
+function mealFields(ts,st){return(st.touched||UI.meal)?{meal:st.meal}:{meal:autoMeal(ts),ma:1}}
+function entryTs(){const now=new Date();return UI.date===todayStr()?now.getTime():new Date(UI.date+'T'+now.toTimeString().slice(0,8)).getTime()}
+const mealChips=(sel,act)=>`<div class="chips">${MEALS.map(([k,l])=>`<button class="sm ${sel===k?'on':''}" data-act="${act}" data-k="${k}">${l}</button>`).join('')}</div>`;
+const chipSel=t=>t.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));
 
 /* ============ Tila ============ */
 const KEY='rpk_state_v1';
@@ -159,7 +180,7 @@ function load(){
   if(!S||!S.foods){S=fresh()}
   S.goals=Object.assign({},DEF_GOALS,S.goals);S.meta=S.meta||{lastExport:null,lastFood:{}};S.meta.lastFood=S.meta.lastFood||{};S.weights=S.weights||[];
   for(const f of S.foods)if(f.u>5000){f.ut=f.u;delete f.u}
-  migrateSeeds();snapshot();save();
+  ensureMeals();migrateSeeds();snapshot();save();
 }
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memOnly=true}}
 function migrateSeeds(){
@@ -277,15 +298,18 @@ function viewDay(){
   <div class="bar" style="height:11px"><i style="width:${Math.min(100,t.kcal/g.kcal*100)}%;background:${overK?'var(--warn)':'var(--k)'}"></i></div>
   ${bar('Proteiini',t.p,g.p,'var(--p)')}${bar('Rasva',t.f,g.f,'var(--f)')}${bar('Hiilihydraatit (netto)',t.c,g.c,'var(--c)',true)}${bar('Kuitu',t.fi,g.fi,'var(--fi)')}
   <div class="mute">Energiajakauma: proteiini ${pc(t.p*4)} % · rasva ${pc(t.f*9)} % · hiilihydraatit ${pc(t.c*4)} %</div></div>`;
-  h+=`<div class="row sp"><h2 style="margin:6px 0">Kirjaukset</h2><button class="pri sm" data-act="tab" data-t="kirjaa">+ Kirjaa</button></div>`;
-  if(!items.length)h+=`<div class="card mute">Ei kirjauksia. Aloita painamalla “+ Kirjaa”.</div>`;
-  else{h+='<div class="card">';for(const x of items){
-    const tm=new Date(x.ts).toTimeString().slice(0,5);
-    h+=`<div class="item row sp"><div class="grow"><div>${esc(x.name)}</div><div class="mute">${tm} · ${r0(x.g)} g · ${r0(x.m.kcal)} kcal · P ${r0(x.m.p)} · R ${r0(x.m.f)} · H ${r1(x.m.c)}</div></div><button class="ghost" data-act="logdel" data-id="${x.id}" aria-label="Poista">✕</button></div>`}h+='</div>'}
+  h+=`<div class="row sp"><h2 style="margin:6px 0">Ateriat</h2><button class="pri sm" data-act="addmeal" data-m="">+ Kirjaa</button></div>`;
+  for(const [mk,ml] of MEALS){
+    const its=items.filter(x=>mealOf(x)===mk),mt=its.reduce((a,x)=>addM(a,x.m),M0()),dg=dupGroups(its).length;
+    h+=`<div class="card meal"><div class="row sp"><div class="grow"><b>${ml}</b>${its.length?`<div class="mute">${r0(mt.kcal)} kcal · P ${r0(mt.p)} · R ${r0(mt.f)} · H ${r1(mt.c)}</div>`:''}</div>${dg?`<button class="sm" data-act="mergedup" data-m="${mk}">Yhdistä samat</button>`:''}<button class="sm" data-act="addmeal" data-m="${mk}" aria-label="Lisää ruoka: ${ml}">+</button></div>`;
+    for(const x of its){const tm=new Date(x.ts).toTimeString().slice(0,5);
+      h+=`<div class="item row sp" data-act="logedit" data-id="${x.id}" style="cursor:pointer"><div class="grow"><div>${esc(x.name)}</div><div class="mute">${tm} · ${r0(x.g)} g · ${r0(x.m.kcal)} kcal · P ${r0(x.m.p)} · R ${r0(x.m.f)} · H ${r1(x.m.c)}</div></div><button class="ghost" data-act="logdel" data-id="${x.id}" aria-label="Poista">✕</button></div>`}
+    h+='</div>';
+  }
   return h;
 }
 function viewLog(){
-  const q=UI.q.trim();let h=`<h1>Kirjaa syöty</h1><div class="card"><b>Pikakirjaus</b><div class="mute">Kirjoita tai sanele mitä söit.</div><textarea id="qt" rows="2" style="min-height:62px;margin-top:6px" placeholder="esim. 1 kananmuna, banaani ja kahvi kermalla" data-in="qt">${esc(UI.qt||'')}</textarea><button class="pri" style="width:100%;margin-top:8px" data-act="qlgo">Tulkitse</button></div><input id="q" placeholder="Hae ruokaa tai ainesta…" value="${esc(UI.q)}" data-in="q" autocomplete="off"><div class="row" style="margin-top:8px"><button class="grow" data-act="offlog">🔎 Hae tuote</button><button class="grow" data-act="scanlog">📷 Skannaa viivakoodi</button></div>`;
+  const q=UI.q.trim();let h=`<h1>Kirjaa syöty</h1>${uiMealChips()}<div class="card"><b>Pikakirjaus</b><div class="mute">Kirjoita tai sanele mitä söit.</div><textarea id="qt" rows="2" style="min-height:62px;margin-top:6px" placeholder="esim. 1 kananmuna, banaani ja kahvi kermalla" data-in="qt">${esc(UI.qt||'')}</textarea><button class="pri" style="width:100%;margin-top:8px" data-act="qlgo">Tulkitse</button></div><input id="q" placeholder="Hae ruokaa tai ainesta…" value="${esc(UI.q)}" data-in="q" autocomplete="off"><div class="row" style="margin-top:8px"><button class="grow" data-act="offlog">🔎 Hae tuote</button><button class="grow" data-act="scanlog">📷 Skannaa viivakoodi</button></div>`;
   const used={};for(const x of S.log)if(x.rid)used[x.rid]=Math.max(used[x.rid]||0,x.ts);
   let rs=[...S.recipes].sort((a,b)=>Math.max(used[b.id]||0,b.ts||0)-Math.max(used[a.id]||0,a.ts||0));
   if(q)rs=rs.filter(r=>score(q,{n:r.name,kw:''})>0.3||r.name.toLowerCase().includes(q.toLowerCase()));
@@ -322,6 +346,7 @@ function viewSettings(){
   <label>Kuitu (g)</label><input data-in="goal" data-k="fiber" inputmode="decimal" value="${G.fiber}">
   <div id="gprev" class="mute" style="margin-top:8px"></div>
   <div class="mute" style="margin-top:6px">Oletusarvot ovat vain esimerkki. Säädä ne omiin tavoitteisiisi.</div></div>
+  ${mealsCard()}
   ${syCard()}
   <div class="card"><b>Varmuuskopio</b><div class="mute">Viimeisin vienti: ${S.meta.lastExport?new Date(S.meta.lastExport).toLocaleDateString('fi-FI'):'ei vielä'}. Sovellus tallentaa lisäksi päivän tilannekuvan automaattisesti (${snaps.length} kpl, 14 uusinta säilyy).</div>
   <div class="row" style="margin-top:8px;flex-wrap:wrap"><button data-act="expjson">Vie kaikki (JSON)</button><button data-act="expcsv">Vie kirjaukset (CSV)</button><button data-act="impopen">Tuo / palauta</button></div>
@@ -349,10 +374,11 @@ function confirmModal(text,fn,label='Poista'){pendingFn=fn;openModal(`<p>${esc(t
 function logOpen(k,id){
   const o=k==='r'?recipe(id):food(id);if(!o)return;
   const fu=k==='f'&&o.u>0?o.u:0;
-  LG={k,id,g:S.meta.lastFood[k+id]||fu||200};
+  LG={k,id,g:S.meta.lastFood[k+id]||fu||200,meal:UI.meal||autoMeal(entryTs()),touched:false};
   openModal(`<b>${esc(o.name||o.n)}</b><div class="mute" id="lgp"></div>
   <label>Syöty määrä (g)</label><input id="lgg" inputmode="decimal" value="${LG.g}" data-in="lgg">
   ${lgChips(k,o)}
+  <label>Ateria</label>${mealChips(LG.meal,'lgmeal')}
   <div class="row"><button class="grow" data-act="close">Peruuta</button><button class="grow pri" data-act="lgsave">Kirjaa ${esc(fmtShort(UI.date))}</button></div>`);
   lgPrev();
 }
@@ -372,8 +398,8 @@ function lgSave(){
   const g=num($('#lgg').value);if(!(g>0)){toast('Syötä määrä grammoina');return}
   const o=LG.k==='r'?recipe(LG.id):food(LG.id),m=lgM(g);
   const now=new Date(),ts=UI.date===todayStr()?now.getTime():new Date(UI.date+'T'+now.toTimeString().slice(0,8)).getTime();
-  S.log.push({id:uid('l'),ts,date:UI.date,rid:LG.k==='r'?LG.id:null,fid:LG.k==='f'?LG.id:null,name:o.name||o.n,g,m});
-  S.meta.lastFood[LG.k+LG.id]=g;S.meta.settingsU=Date.now();save();closeModal();toast('Kirjattu: '+r0(m.kcal)+' kcal');setTab('paiva');
+  S.log.push({id:uid('l'),ts,date:UI.date,rid:LG.k==='r'?LG.id:null,fid:LG.k==='f'?LG.id:null,name:o.name||o.n,g,m,...mealFields(ts,LG)});
+  S.meta.lastFood[LG.k+LG.id]=g;S.meta.settingsU=Date.now();UI.meal=null;save();closeModal();toast('Kirjattu: '+r0(m.kcal)+' kcal');setTab('paiva');
 }
 
 /* ---- Reseptieditori ---- */
@@ -453,8 +479,8 @@ async function shareFile(name,text,mime){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove();return true}catch(e){return false}
 }
 function csvText(){
-  const q=s=>'"'+String(s).replace(/"/g,'""')+'"',rows=[['pvm','kello','ruoka','g','kcal','proteiini','rasva','hiilihydraatit','kuitu']];
-  for(const x of [...S.log].sort((a,b)=>a.ts-b.ts))rows.push([x.date,new Date(x.ts).toTimeString().slice(0,5),x.name,r1(x.g),r1(x.m.kcal),r1(x.m.p),r1(x.m.f),r1(x.m.c),r1(x.m.fi)]);
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"',rows=[['pvm','kello','ruoka','g','kcal','proteiini','rasva','hiilihydraatit','kuitu','ateria']];
+  for(const x of [...S.log].sort((a,b)=>a.ts-b.ts))rows.push([x.date,new Date(x.ts).toTimeString().slice(0,5),x.name,r1(x.g),r1(x.m.kcal),r1(x.m.p),r1(x.m.f),r1(x.m.c),r1(x.m.fi),mealLabel(mealOf(x))]);
   return '﻿'+rows.map(r=>r.map((c,i)=>i===2?q(c):c).join(';')).join('\n');
 }
 function expOpen(kind){
@@ -472,7 +498,7 @@ function impOpen(){
 }
 function restoreFrom(text){
   try{const o=JSON.parse(text);if(!o||!Array.isArray(o.foods)||!Array.isArray(o.recipes)||!Array.isArray(o.log))throw 0;
-    S=o;S.goals=Object.assign({},DEF_GOALS,S.goals);S.meta=S.meta||{lastExport:null,lastFood:{}};S.meta.lastFood=S.meta.lastFood||{};S.weights=S.weights||[];save();closeModal();render();toast('Tiedot palautettu');return true}
+    S=o;S.goals=Object.assign({},DEF_GOALS,S.goals);S.meta=S.meta||{lastExport:null,lastFood:{}};S.meta.lastFood=S.meta.lastFood||{};S.weights=S.weights||[];ensureMeals();save();closeModal();render();toast('Tiedot palautettu');return true}
   catch(e){toast('Tiedosto ei ole kelvollinen varmuuskopio');return false}
 }
 
@@ -507,6 +533,16 @@ document.addEventListener('click',async e=>{
     case'syconnect':syConnect();break;
     case'synow':syncNow(true);break;
     case'sydisc':confirmModal('Katkaistaanko yhteys GitHubiin? Tiedot säilyvät laitteella ja GitHubissa, mutta uudet muutokset eivät enää synkronoidu.',()=>{SY=null;try{localStorage.removeItem(SYK)}catch(e){}setSy('off');render()},'Katkaise');break;
+    case'uimeal':UI.meal=d.k||null;render();break;
+    case'addmeal':UI.meal=d.m||null;setTab('kirjaa');break;
+    case'lgmeal':LG.meal=d.k;LG.touched=true;chipSel(t);break;
+    case'qlmeal':QL.meal=d.k;QL.touched=true;chipSel(t);break;
+    case'lemeal':LE.meal=d.k;LE.touched=true;chipSel(t);break;
+    case'logedit':leOpen(d.id);break;
+    case'lesave':leSave();break;
+    case'ledel':leDel();break;
+    case'mergedup':mergeDups(d.m);break;
+    case'mealreset':S.meals=JSON.parse(JSON.stringify(DEF_MEALS));S.meta.settingsU=Date.now();save();render();toast('Oletusajat palautettu');break;
     case'qlgo':qlOpen();break;
     case'qlrowdel':QL.rows.splice(+d.i,1);if(!QL.rows.length)closeModal();else renderQl();break;
     case'qladd':{const f=findFoods(d.n,1)[0];if(f){QL.rows.push({q:'+ '+f.n,foodId:f.id,cands:[],g:+d.g,amt:null,unit:null,warn:''});renderQl()}break}
@@ -542,6 +578,8 @@ document.addEventListener('input',e=>{
   else if(k==='lgg')lgPrev();
   else if(k==='offq')OFFS.q=t.value;
   else if(k==='qt')UI.qt=t.value;
+  else if(k==='leg')lePrev();
+  else if(k==='mt'){if(/^\d\d:\d\d$/.test(t.value)){S.meals[t.dataset.s][t.dataset.k][+t.dataset.i]=t.value;S.meta.settingsU=Date.now();save()}}
   else if(k==='qlg'){QL.rows[+t.dataset.i].g=t.value;qlPrev()}
   else if(k==='edn'){ED.name=t.value}
   else if(k==='edc'){ED.cooked=t.value;edPrev()}
@@ -573,7 +611,7 @@ function filesOf(st){
   const F={};
   F['data/foods.json']=JSON.stringify(st.foods,null,1);
   F['data/recipes.json']=JSON.stringify(st.recipes,null,1);
-  F['data/settings.json']=JSON.stringify({goals:st.goals,lastFood:st.meta.lastFood,u:st.meta.settingsU||0},null,1);
+  F['data/settings.json']=JSON.stringify({goals:st.goals,lastFood:st.meta.lastFood,meals:st.meals,u:st.meta.settingsU||0},null,1);
   F['data/weights.json']=JSON.stringify(st.weights||[],null,1);
   const by={};for(const x of st.log)(by[x.date]=by[x.date]||[]).push(x);
   for(const d in by)F['data/log/'+d+'.json']=JSON.stringify(by[d].sort((a,b)=>a.ts-b.ts),null,1);
@@ -593,7 +631,7 @@ function applyRemote(p,text,dirty){
   if(p==='data/foods.json'&&Array.isArray(a))S.foods=dirty?mergeById(S.foods,a):a;
   else if(p==='data/recipes.json'&&Array.isArray(a))S.recipes=dirty?mergeById(S.recipes,a):a;
   else if(p==='data/weights.json'&&Array.isArray(a))S.weights=dirty?mergeById(S.weights||[],a):a;
-  else if(p==='data/settings.json'&&a&&a.goals){if(!dirty||(a.u||0)>(S.meta.settingsU||0)){S.goals=Object.assign({},DEF_GOALS,a.goals);S.meta.lastFood=a.lastFood||{};S.meta.settingsU=a.u||0}}
+  else if(p==='data/settings.json'&&a&&a.goals){if(!dirty||(a.u||0)>(S.meta.settingsU||0)){S.goals=Object.assign({},DEF_GOALS,a.goals);S.meta.lastFood=a.lastFood||{};S.meta.settingsU=a.u||0;if(a.meals){S.meals=a.meals;ensureMeals()}}}
   else{const m=p.match(/^data\/log\/(\d{4}-\d{2}-\d{2})\.json$/);if(m&&Array.isArray(a)){const d=m[1],loc=S.log.filter(x=>x.date===d);S.log=S.log.filter(x=>x.date!==d).concat(dirty?mergeById(loc,a):a)}}
 }
 const localText=p=>{const t=filesOf(S)[p];return t!==undefined?t:(p.startsWith('data/log/')?'[]':undefined)};
@@ -696,6 +734,56 @@ function uiSave(){try{localStorage.setItem('rpk_ui',JSON.stringify({mode:UIP.mod
 window.addEventListener('online',()=>syKick(500));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syKick(300)});
 
+/* ============ Ateriat, muokkaus ja yhdistäminen ============ */
+function uiMealChips(){
+  return `<div class="mute">Ateria</div><div class="chips"><button class="sm ${!UI.meal?'on':''}" data-act="uimeal" data-k="">Automaattinen</button>${MEALS.map(([k,l])=>`<button class="sm ${UI.meal===k?'on':''}" data-act="uimeal" data-k="${k}">${l}</button>`).join('')}</div>`;
+}
+function mealsCard(){
+  const rows=sch=>[['aamiainen','Aamiainen'],['lounas','Lounas'],['paivallinen','Päivällinen'],['iltapala','Iltapala']].map(([k,l])=>{const [a,b]=S.meals[sch][k];
+    return `<div class="row" style="margin:4px 0"><span class="grow">${l}</span><input type="time" value="${a}" data-in="mt" data-s="${sch}" data-k="${k}" data-i="0" style="width:116px"><span>–</span><input type="time" value="${b}" data-in="mt" data-s="${sch}" data-k="${k}" data-i="1" style="width:116px"></div>`}).join('');
+  return `<div class="card"><b>Ateria-ajat</b><div class="mute">Kirjaus sijoittuu aterialle kirjauksen kellonajan mukaan. Loppuaika ei kuulu aterialle. Aikaväliin kuulumaton ruoka kirjautuu snäkiksi. Voit vaihtaa aterian myös käsin kirjatessa tai muokatessa.</div>
+  <label>Arkipäivät (ma–pe)</label>${rows('wd')}<label>Viikonloppu (la–su)</label>${rows('we')}<button class="sm" style="margin-top:8px" data-act="mealreset">Palauta oletusajat</button></div>`;
+}
+const dkey=x=>x.rid?'r'+x.rid:x.fid?'f'+x.fid:'n'+x.name;
+function dupGroups(its){const m=new Map();for(const x of its){const k=dkey(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)}return[...m.values()].filter(a=>a.length>1)}
+function mergeDups(mk){
+  const its=S.log.filter(x=>x.date===UI.date&&mealOf(x)===mk),gs=dupGroups(its);if(!gs.length)return;
+  const backup=JSON.parse(JSON.stringify(S.log));
+  for(const g of gs){g.sort((a,b)=>a.ts-b.ts);const keep=g[0];for(const o of g.slice(1)){keep.g+=o.g;addM(keep.m,o.m);S.log=S.log.filter(x=>x!==o)}}
+  save();render();toast(`Yhdistetty ${gs.length} ruokaa`,()=>{S.log=backup;save();render()});
+}
+let LE=null;
+function leOpen(id){
+  const x=S.log.find(y=>y.id===id);if(!x)return;
+  const time=new Date(x.ts).toTimeString().slice(0,5);
+  LE={id,meal:mealOf(x),touched:false,time0:time};
+  openModal(`<b>${esc(x.name)}</b><div class="mute" id="lep"></div>
+  <label>Määrä (g)</label><input id="leg" inputmode="decimal" value="${Math.round(x.g*10)/10}" data-in="leg">
+  <label>Ateria</label>${mealChips(LE.meal,'lemeal')}
+  <div class="g2"><div><label>Päivä</label><input type="date" id="led" value="${x.date}"></div><div><label>Kellonaika</label><input type="time" id="let" value="${time}"></div></div>
+  <div class="row" style="margin-top:12px"><button class="danger" data-act="ledel">Poista</button><button class="grow" data-act="close">Peruuta</button><button class="grow pri" data-act="lesave">Tallenna</button></div>`);
+  lePrev();
+}
+function lePrev(){
+  const x=S.log.find(y=>y.id===LE.id),g=num($('#leg').value),el=$('#lep');if(!x||!el)return;
+  if(!(g>0)){el.textContent='';return}
+  const k=g/x.g;el.textContent=`${r0(x.m.kcal*k)} kcal · proteiini ${r1(x.m.p*k)} g · rasva ${r1(x.m.f*k)} g · hiilihydraatit ${r1(x.m.c*k)} g`;
+}
+function leSave(){
+  const x=S.log.find(y=>y.id===LE.id);if(!x){closeModal();return}
+  const g=num($('#leg').value);if(!(g>0)){toast('Syötä määrä grammoina');return}
+  const date=$('#led').value||x.date,time=$('#let').value||LE.time0,k=g/x.g;
+  for(const key in x.m)x.m[key]*=k;x.g=g;
+  const changed=date!==x.date||time!==LE.time0;
+  if(changed){x.ts=new Date(date+'T'+time+':00').getTime();x.date=date}
+  if(LE.touched){x.meal=LE.meal;delete x.ma}else if(changed&&(x.ma||!x.meal)){x.meal=autoMeal(x.ts);x.ma=1}
+  save();closeModal();render();toast('Tallennettu');
+}
+function leDel(){
+  const i=S.log.findIndex(y=>y.id===LE.id);if(i<0)return;const [x]=S.log.splice(i,1);
+  save();closeModal();render();toast('Kirjaus poistettu',()=>{S.log.push(x);save();render()});
+}
+
 /* ============ Pikakirjaus ============ */
 let QL=null;
 const MODS={kermalla:['Kerma 35 %',15],voissa:['Voi',5],voilla:['Voi',5],'öljyssä':['Rypsiöljy',5],'öljyllä':['Rypsiöljy',5]};
@@ -731,7 +819,7 @@ function qlOpen(){
   if(!text){toast('Kirjoita mitä söit');return}
   const rows=qlParse(text);
   if(!rows.length){toast('En tunnistanut mitään ruokaa');return}
-  QL={rows,text};renderQl();
+  QL={rows,text,meal:UI.meal||autoMeal(entryTs()),touched:false};renderQl();
 }
 function renderQl(){
   const opts=sel=>`<option value="">– valitse –</option>`+S.foods.slice().sort((a,b)=>a.n.localeCompare(b.n,'fi')).map(f=>`<option value="${f.id}"${f.id===sel?' selected':''}>${esc(f.n)}</option>`).join('');
@@ -739,7 +827,7 @@ function renderQl(){
   <div id="qlrows">${QL.rows.map((r,i)=>`<div class="erow"><div class="row sp"><span class="mute grow">${esc(r.q)}</span><button class="ghost sm" data-act="qlrowdel" data-i="${i}">✕</button></div>
    <div class="row"><select data-in="qlfood" data-i="${i}" class="grow">${opts(r.foodId)}</select><input data-in="qlg" data-i="${i}" inputmode="decimal" value="${r.g||''}" style="width:84px" placeholder="g"><span class="mute">g</span></div>${r.warn?`<div class="warn">${esc(r.warn)}</div>`:''}</div>`).join('')}</div>
   <div class="chips"><button class="sm" data-act="qladd" data-n="Voi" data-g="5">+ voi 5 g</button><button class="sm" data-act="qladd" data-n="Rypsiöljy" data-g="5">+ öljy 5 g</button><button class="sm" data-act="qladd" data-n="Kerma 35 %" data-g="15">+ kerma 1 rkl</button></div>
-  <div id="qltot" class="card mute" style="margin:8px 0"></div>
+  <label>Ateria</label>${mealChips(QL.meal,'qlmeal')}<div id="qltot" class="card mute" style="margin:8px 0"></div>
   <div class="row"><button class="grow" data-act="close">Peruuta</button><button class="grow pri" data-act="qlsave">Kirjaa ${esc(fmtShort(UI.date))}</button></div>`);
   qlPrev();
 }
@@ -753,8 +841,8 @@ function qlSave(){
   const now=new Date(),ts=UI.date===todayStr()?now.getTime():new Date(UI.date+'T'+now.toTimeString().slice(0,8)).getTime();
   let kcal=0;
   QL.rows.forEach((r,i)=>{const f=food(r.foodId),g=num(r.g),m=foodM(f,g);kcal+=m.kcal;
-    S.log.push({id:uid('l'),ts:ts+i,date:UI.date,rid:null,fid:f.id,name:f.n,g,m})});
-  save();closeModal();UI.qt='';toast('Kirjattu: '+r0(kcal)+' kcal');setTab('paiva');
+    S.log.push({id:uid('l'),ts:ts+i,date:UI.date,rid:null,fid:f.id,name:f.n,g,m,...mealFields(ts,QL)})});
+  UI.meal=null;save();closeModal();UI.qt='';toast('Kirjattu: '+r0(kcal)+' kcal');setTab('paiva');
 }
 
 /* ============ Open Food Facts ja viivakoodi ============ */

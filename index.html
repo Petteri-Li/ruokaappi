@@ -149,6 +149,35 @@ body{background:radial-gradient(130% 55% at 50% -8%,color-mix(in srgb,var(--acc)
 @media(prefers-color-scheme:dark){.fab{color:#fff}}
 @keyframes fabin{from{transform:scale(0) rotate(-90deg)}}
 .tile.acc{box-shadow:0 12px 26px -8px rgba(11,93,59,.55)}
+/* ---- Viimeistely (2.7): kaikki sivut ---- */
+html{-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+h1,h2,.big,.mv,.tv,.dl b,.hnote b{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+h1,h2{text-wrap:balance}.mute,.mt,.en{text-wrap:pretty}
+.big,.mv,.tv,.hnote b,.dl b,.mute{font-variant-numeric:tabular-nums}
+button:active{transform:scale(.97)}
+button.sm{min-height:40px;min-width:40px}
+button.ghost{min-width:40px;min-height:40px}
+button.pri{background:var(--hero);border-color:transparent;color:#fff;font-weight:650;letter-spacing:.1px}
+@media(prefers-color-scheme:dark){button.pri{color:#fff}}
+#app>h1,#app>.row>h1{font-size:30px;font-weight:800;letter-spacing:-.8px;margin:10px 0 8px}
+#app>h2,#app>.row>h2{margin:20px 0 8px}
+.card>b:first-child{font-size:16px;font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+.chips button{border-radius:20px;padding:8px 14px;box-shadow:0 1px 2px rgba(20,40,28,.06)}
+.chips button.on{background:var(--hero);border-color:transparent;color:#fff;box-shadow:0 6px 16px -6px rgba(15,122,74,.6)}
+@media(prefers-color-scheme:dark){.chips button.on{color:#fff}}
+.chips button.on2{box-shadow:0 0 0 2px var(--acc) inset}
+.av{width:40px;height:40px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;font:750 17px ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 70% 62%),hsl(calc(var(--h) + 28) 65% 42%));box-shadow:0 6px 14px -6px hsl(var(--h) 70% 40%)}
+.item.row{gap:12px;padding:11px 0}.item .mute{margin-top:1px}
+.card:has(#qt){border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#34d399,#60a5fa,#c084fc) border-box;box-shadow:0 14px 36px -14px rgba(96,165,250,.55)}
+#qt{min-height:96px;font-size:16px;background:color-mix(in srgb,var(--bg) 70%,var(--card));border-radius:14px}
+.card:has(#qt) .pri{width:100%;margin-top:10px;padding:13px;font-size:16px}
+.erow{border-radius:0}
+select{border-radius:12px}
+input[type=search],#q{background:var(--card);box-shadow:var(--sh);border-color:transparent;padding:12px 14px;border-radius:16px}
+.hero{border-radius:30px;padding:28px 12px 12px}.glass{border-radius:18px}
+#sheet{border-radius:26px 26px 0 0}
+#sheet::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:-6px auto 12px}
+.pill{box-shadow:var(--sh)}
 </style>
 </head>
 <body>
@@ -241,7 +270,7 @@ F('Maito 1,5 %','maitoa kevytmaito',46,3.4,1.5,4.8,0,{d:1.03,u:200}),
 F('Kananmunan keltuainen','',320,16,27,0.5,0,{u:18}),
 F('Kananmunan valkuainen','',48,11,0.2,0.5,0,{u:33}),
 ].map((x,i)=>({id:'s'+i,...x}));
-const APP_VERSION='2.6.0 (14.12.2026)';
+const APP_VERSION='2.7.0 (14.12.2026)';
 const MEALS=[['aamiainen','Aamiainen'],['lounas','Lounas'],['paivallinen','Päivällinen'],['iltapala','Iltapala'],['snack','Snäkit']];
 const mealLabel=k=>(MEALS.find(m=>m[0]===k)||[0,'Snäkit'])[1];
 // aikavälit [alku, loppu): loppu ei kuulu aterialle; väli voi ylittää keskiyön
@@ -466,6 +495,7 @@ flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4
 left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>'};
 const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]||''}</svg>`;
 const MCOL={aamiainen:'#f59e0b',lounas:'#10b981',paivallinen:'#6366f1',iltapala:'#a855f7',snack:'#ec4899'};
+const av=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))%360;return `<div class="av" style="--h:${h}">${esc((String(n).trim()[0]||'?').toUpperCase())}</div>`};
 const MI={aamiainen:'sun',lounas:'utensils',paivallinen:'plate',iltapala:'moon',snack:'coffee'};
 /* ---- Rengas: animoituu kun ANIM on päällä (render täyttää data-off arvon) ---- */
 let ANIM='up';
@@ -520,17 +550,17 @@ function viewLog(){
   h+=`<h2>${q?'Ruoat':'Söitkö tätä?'}</h2>`;
   if(!rs.length)h+=`<div class="card mute">${S.recipes.length?'Ei osumia.':'Ei vielä valmistettuja ruokia. Lisää ensimmäinen “Ruoat”-välilehdellä.'}</div>`;
   else{h+='<div class="card">';for(const r of rs.slice(0,q?20:6)){const m=recipeM(r,100);
-    h+=`<div class="item row sp"><div class="grow"><b>${esc(r.name)}</b><div class="mute">100 g: ${r0(m.kcal)} kcal · P ${r0(m.p)} · R ${r0(m.f)} · H ${r1(m.c)}</div></div><button class="pri sm" data-act="logopen" data-k="r" data-id="${r.id}">Kirjaa</button></div>`}h+='</div>'}
+    h+=`<div class="item row sp">${av(r.name)}<div class="grow"><b>${esc(r.name)}</b><div class="mute">100 g: ${r0(m.kcal)} kcal · P ${r0(m.p)} · R ${r0(m.f)} · H ${r1(m.c)}</div></div><button class="pri sm" data-act="logopen" data-k="r" data-id="${r.id}">Kirjaa</button></div>`}h+='</div>'}
   if(q.length>=2){const fs=findFoods(q,10);h+='<h2>Ainekset</h2>';
     if(!fs.length)h+=`<div class="card"><div class="mute">${FI?'Ei osumia omista ruoka-aineista eikä Finelistä.':'Ei osumia omista ruoka-aineista. Fineli-tietokantaa ei ole vielä ladattu (tarvitsee verkon ensimmäisellä kerralla).'}</div><button class="pri" style="margin-top:8px" data-act="offlog">🔎 Hae Open Food Factsista</button></div>`;
-    else{h+='<div class="card">';for(const f of fs)h+=`<div class="item row sp"><div class="grow">${esc(f.n)}${f.vr?'<span class="tag" style="background:transparent;color:var(--mute)">Fineli</span>':''}<div class="mute">100 g: ${r0(f.kcal)} kcal · P ${r0(f.p)} · R ${r0(f.f)} · H ${r1(f.c)}</div></div><button class="sm" data-act="logopen" data-k="f" data-id="${f.id}">Kirjaa</button></div>`;h+='</div>'}}
+    else{h+='<div class="card">';for(const f of fs)h+=`<div class="item row sp">${av(f.n)}<div class="grow">${esc(f.n)}${f.vr?'<span class="tag" style="background:transparent;color:var(--mute)">Fineli</span>':''}<div class="mute">100 g: ${r0(f.kcal)} kcal · P ${r0(f.p)} · R ${r0(f.f)} · H ${r1(f.c)}</div></div><button class="sm" data-act="logopen" data-k="f" data-id="${f.id}">Kirjaa</button></div>`;h+='</div>'}}
   return h;
 }
 function viewFoods(){
   let h=`<div class="row sp"><h1>Ruoat</h1><button class="pri sm" data-act="edopen">+ Uusi ruoka</button></div>`;
   if(!S.recipes.length)h+=`<div class="card mute">Ei vielä ruokia. Paina “+ Uusi ruoka”, kirjoita ainekset ja punnitse valmis erä.</div>`;
   else{h+='<div class="card">';for(const r of [...S.recipes].sort((a,b)=>(b.ts||0)-(a.ts||0))){const m=recipeM(r,100);
-    h+=`<div class="item"><div class="row sp"><div class="grow"><b>${esc(r.name)}</b><div class="mute">Valmis erä ${r0(cookedG(r))} g · tehty ${fmtDate(r.made)}</div><div class="mute">100 g: ${r0(m.kcal)} kcal · P ${r0(m.p)} · R ${r0(m.f)} · H ${r1(m.c)}</div></div></div>
+    h+=`<div class="item"><div class="row sp">${av(r.name)}<div class="grow"><b>${esc(r.name)}</b><div class="mute">Valmis erä ${r0(cookedG(r))} g · tehty ${fmtDate(r.made)}</div><div class="mute">100 g: ${r0(m.kcal)} kcal · P ${r0(m.p)} · R ${r0(m.f)} · H ${r1(m.c)}</div></div></div>
     <div class="row" style="margin-top:6px"><button class="sm" data-act="edopen" data-id="${r.id}">Muokkaa</button><button class="sm" data-act="edcopy" data-id="${r.id}">Uusi erä</button><button class="sm danger" data-act="rdel" data-id="${r.id}">Poista</button></div></div>`}h+='</div>'}
   h+=`<div class="row sp"><h2>Ruoka-aineet</h2><button class="sm" data-act="feopen">+ Lisää</button></div>
   <input placeholder="Suodata…" data-in="fq" value="${esc(UI.fq||'')}"><div id="flist" class="card">${foodList()}</div>`;
@@ -539,7 +569,7 @@ function viewFoods(){
 function foodList(){
   const q=(UI.fq||'').toLowerCase();
   return S.foods.filter(f=>!q||(f.n+' '+(f.kw||'')).toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n,'fi')).map(f=>
-    `<div class="item row sp"><div class="grow">${esc(f.n)}${f.src==='arvio'?'<span class="tag" style="background:transparent;color:var(--warn)">arvio</span>':f.src==='fineli'?'<span class="tag" style="background:transparent;color:var(--mute)">Fineli</span>':''}<div class="mute">${r0(f.kcal)} kcal · P ${r1(f.p)} · R ${r1(f.f)} · H ${r1(f.c)} · kuitu ${r1(f.fi)}</div></div><button class="sm" data-act="feopen" data-id="${f.id}">Muokkaa</button></div>`).join('')||'<div class="mute">Ei osumia.</div>';
+    `<div class="item row sp">${av(f.n)}<div class="grow">${esc(f.n)}${f.src==='arvio'?'<span class="tag" style="background:transparent;color:var(--warn)">arvio</span>':f.src==='fineli'?'<span class="tag" style="background:transparent;color:var(--mute)">Fineli</span>':''}<div class="mute">${r0(f.kcal)} kcal · P ${r1(f.p)} · R ${r1(f.f)} · H ${r1(f.c)} · kuitu ${r1(f.fi)}</div></div><button class="sm" data-act="feopen" data-id="${f.id}">Muokkaa</button></div>`).join('')||'<div class="mute">Ei osumia.</div>';
 }
 function viewSettings(){
   const G=S.goals,g=goalsG(),sum=G.pPct+G.fPct+G.cPct;

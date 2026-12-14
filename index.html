@@ -13,8 +13,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{--bg:#f6f7f4;--card:#fff;--ink:#1c2420;--mute:#66726b;--line:#e1e6e1;--acc:#166534;--acc2:#dcfce7;--warn:#b42318;--p:#2563eb;--f:#d97706;--c:#9333ea;--fi:#0d9488;--k:#166534}
-@media(prefers-color-scheme:dark){:root{--bg:#101512;--card:#1a211d;--ink:#e8efe9;--mute:#98a59d;--line:#2a332d;--acc:#4ade80;--acc2:#16301f;--warn:#f87171;--p:#4b8df8;--f:#d4800a;--c:#a86be8;--fi:#12b5a2;--k:#4ade80}}
+:root{--bg:#f1f5f0;--card:#fff;--ink:#14201a;--mute:#5d6e64;--line:#e2e9e2;--acc:#0f7a4a;--acc2:#d6f3e2;--warn:#b42318;--p:#2563eb;--f:#d97706;--c:#9333ea;--fi:#0d9488;--k:#0f7a4a;--sh:0 1px 2px rgba(20,40,28,.05),0 6px 20px rgba(20,40,28,.07);--hero:linear-gradient(150deg,#0a5434 0%,#118a52 60%,#2bb673 100%);--nav:62px}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0f0c;--card:#141b16;--ink:#e9f1ea;--mute:#93a39a;--line:#242f28;--acc:#4ade80;--acc2:#15301f;--warn:#f87171;--p:#4b8df8;--f:#d4800a;--c:#a86be8;--fi:#12b5a2;--k:#4ade80;--sh:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);--hero:linear-gradient(150deg,#0b3d28 0%,#0f6a40 65%,#168a52 100%)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
@@ -56,11 +56,79 @@ textarea{min-height:90px;resize:vertical}label{display:block;font-size:13px;colo
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:6px 0}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .banner{background:var(--acc2);color:var(--ink);border-radius:12px;padding:9px 12px;font-size:14px;margin:8px 0}
 .grp{margin:12px 0 4px;font-size:14px;color:var(--mute)}.grp b{color:var(--ink)}
+/* ---- Uusi ilme (2.5) ---- */
+body{padding-bottom:calc(var(--nav) + 24px + env(safe-area-inset-bottom))}
+body.hasdb{padding-bottom:calc(var(--nav) + 96px + env(safe-area-inset-bottom))}
+h1{font-size:26px;letter-spacing:-.5px;margin:2px 0 6px;font-weight:750}h2{font-size:17px;font-weight:700}
+.card{border-radius:20px;box-shadow:var(--sh);border-color:transparent;padding:14px 16px}
+button,.btn{transition:transform .15s cubic-bezier(.2,.8,.2,1),background-color .2s,box-shadow .2s;border-radius:12px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+button:active{transform:scale(.95)}
+button.pri{box-shadow:0 4px 14px rgba(15,122,74,.3)}
+input,select,textarea{border-radius:12px;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.nav{height:calc(var(--nav) + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border-top:1px solid var(--line);align-items:flex-start;padding:6px 6px 0}
+.nav button{padding:4px 2px;font-size:11px;font-weight:600;border-radius:14px;box-shadow:none}
+.nav button b{display:flex;justify-content:center;margin:0 auto 2px;width:54px;height:30px;align-items:center;border-radius:15px;transition:background-color .25s,color .25s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.nav button b svg{width:22px;height:22px}
+.nav button.on b{background:var(--acc2);transform:translateY(-1px)}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;margin:8px 0 10px}.hd h1{margin:0}
+.streak{display:flex;align-items:center;gap:5px;font-size:13px;color:#b45309;background:#fef3c7;padding:6px 11px;border-radius:20px;font-weight:600}
+.streak svg{width:16px;height:16px}.streak b{font-size:15px}
+@media(prefers-color-scheme:dark){.streak{background:#3a2d0c;color:#fbbf24}}
+.hero{background:var(--hero);color:#fff;text-align:center;padding:20px 16px 16px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(11,93,59,.35)}
+.hero::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 65%);top:-90px;right:-70px;animation:drift 9s ease-in-out infinite alternate}
+.hero::after{content:"";position:absolute;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.12),transparent 65%);bottom:-80px;left:-60px;animation:drift 11s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(-22px,16px) scale(1.12)}}
+.ringw{position:relative;margin:0 auto;z-index:1}.ringw svg{display:block}
+.rv{transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+.rc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.hero .big{font-size:50px;line-height:1;color:#fff}.hero .big.over,.hover .big{color:#ffd2c9}
+.hero .u{font-size:13px;opacity:.85;margin-top:2px}
+.hnote{position:relative;z-index:1;margin-top:10px;font-size:14px;opacity:.95}.hnote b{font-size:18px}
+.macros{padding:16px 10px 14px}.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center}
+.mc .rc{gap:0}.mv{font-size:17px;font-weight:750;line-height:1}.mu{font-size:10px;color:var(--mute)}
+.ml{font-size:12px;font-weight:600;margin-top:6px}.mt{font-size:11px}
+.ebar{display:flex;height:8px;border-radius:5px;overflow:hidden;gap:2px;margin:14px 6px 0}.ebar i{display:block;min-width:3px}
+.mi{width:38px;height:38px;border-radius:12px;background:var(--acc2);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}.mi svg{width:20px;height:20px}
+.meal .bar.thin{height:4px;margin:10px 0 2px}
+.meal.none{padding:10px 14px;box-shadow:none;border:1px dashed var(--line);background:transparent}.meal.none .mi{background:var(--line);color:var(--mute)}
+button.plus{width:34px;height:34px;padding:0;border-radius:50%;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--acc)}
+.empty{text-align:center;padding:22px 18px}.eico{width:54px;height:54px;border-radius:18px;background:var(--acc2);color:var(--acc);display:flex;align-items:center;justify-content:center;margin:0 auto 10px}.eico svg{width:26px;height:26px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.tile{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:12px 14px}.tile .tv{font-size:26px;font-weight:750;letter-spacing:-.5px;line-height:1.1}.tile .tl{font-size:12px;color:var(--mute);margin-top:2px}
+.tile.acc{background:var(--hero);color:#fff}.tile.acc .tl{color:rgba(255,255,255,.8)}
+#dock{position:fixed;left:0;right:0;bottom:calc(var(--nav) + 12px + env(safe-area-inset-bottom));z-index:4;display:none;justify-content:center;align-items:center;gap:10px;padding:0 14px;pointer-events:none}
+body.hasdb #dock{display:flex}#dock>*{pointer-events:auto}
+.dbar{display:flex;align-items:center;flex:1;max-width:340px;height:56px;border-radius:28px;background:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(0,0,0,.18),0 0 0 1px var(--line)}
+.dbar button{width:56px;height:56px;border:0;background:transparent;border-radius:50%;color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:none;flex:none}
+.dbar button svg{width:24px;height:24px}
+.dl{flex:1;position:relative;text-align:center;line-height:1.15;cursor:pointer;margin:0;color:var(--ink);font-size:inherit}.dl b{display:block;font-size:16px}.dl span{font-size:12px;color:var(--mute)}
+.dl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0;margin:0;cursor:pointer}
+.fab{width:56px;height:56px;border-radius:50%;padding:0;background:var(--acc);color:#fff;border:0;box-shadow:0 8px 24px rgba(15,122,74,.45);display:flex;align-items:center;justify-content:center;flex:none}
+@media(prefers-color-scheme:dark){.fab{color:#06220f}}
+.fab svg{width:26px;height:26px}
+.totd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + 78px + env(safe-area-inset-bottom));z-index:4;font-size:13px;padding:6px 14px;border-radius:16px;background:var(--acc);color:#fff;border:0;box-shadow:0 4px 14px rgba(0,0,0,.2);animation:rise .3s both}
+@media(prefers-color-scheme:dark){.totd{color:#06220f}}
+@keyframes rise{from{opacity:0;transform:translate(var(--dx,0),12px)}}
+.enter>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.enter.dn{--dx:30px}.enter.dp{--dx:-30px}
+.enter .bar i{animation:grow .9s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}}
+#modal{opacity:0;visibility:hidden;display:flex;transition:opacity .25s,visibility 0s .35s;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#modal.on{opacity:1;visibility:visible;transition:opacity .25s}
+#sheet{transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.9,.25,1);box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+#modal.on #sheet{transform:none}
+#toast{display:block!important;opacity:0;visibility:hidden;transform:translate(-50%,10px);transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.25,1),visibility 0s .3s;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom));border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+body.hasdb #toast{bottom:calc(var(--nav) + 84px + env(safe-area-inset-bottom))}
+#toast.on{opacity:1;visibility:visible;transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.25,1);transform:translate(-50%,0)}
+.banner{border-radius:16px}
+.item{transition:background-color .2s}
 </style>
 </head>
 <body>
 <div id="sy" class="pill" data-act="tab" data-t="asetukset"></div>
 <div id="app"></div>
+<div id="dock"></div>
 <nav class="nav" id="nav"></nav>
 <div id="modal"><div id="sheet"></div></div>
 <div id="toast"></div>
@@ -147,7 +215,7 @@ F('Maito 1,5 %','maitoa kevytmaito',46,3.4,1.5,4.8,0,{d:1.03,u:200}),
 F('Kananmunan keltuainen','',320,16,27,0.5,0,{u:18}),
 F('Kananmunan valkuainen','',48,11,0.2,0.5,0,{u:33}),
 ].map((x,i)=>({id:'s'+i,...x}));
-const APP_VERSION='2.4.1 (14.12.2026)';
+const APP_VERSION='2.5.0 (14.12.2026)';
 const MEALS=[['aamiainen','Aamiainen'],['lounas','Lounas'],['paivallinen','Päivällinen'],['iltapala','Iltapala'],['snack','Snäkit']];
 const mealLabel=k=>(MEALS.find(m=>m[0]===k)||[0,'Snäkit'])[1];
 // aikavälit [alku, loppu): loppu ei kuulu aterialle; väli voi ylittää keskiyön
@@ -355,7 +423,35 @@ function makeRow(line,def){
 /* ============ UI-tila ============ */
 const UI={tab:'paiva',date:todayStr(),q:''};
 let ED=null,FE=null,LG=null,pendingFn=null,toastFn=null,toastT=null;
-const TABS=[['paiva','📅','Päivä'],['kirjaa','➕','Kirjaa'],['ruoat','🍲','Ruoat'],['seuranta','📈','Seuranta'],['asetukset','⚙️','Asetukset']];
+const TABS=[['paiva','cal','Päivä'],['kirjaa','plus','Kirjaa'],['ruoat','bowl','Ruoat'],['seuranta','trend','Seuranta'],['asetukset','sliders','Asetukset']];
+/* ---- Kuvakkeet (inline SVG, ei kirjastoja) ---- */
+const ICO={
+cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+plus:'<circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/>',
+bowl:'<path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 7c0-1.5 1-1.5 1-3M12 7c0-1.5 1-1.5 1-3M16 7c0-1.5 1-1.5 1-3"/>',
+trend:'<path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/>',
+sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+utensils:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+plate:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>',
+moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+coffee:'<path d="M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>',
+flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>'};
+const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]||''}</svg>`;
+const MI={aamiainen:'sun',lounas:'utensils',paivallinen:'plate',iltapala:'moon',snack:'coffee'};
+/* ---- Rengas: animoituu kun ANIM on päällä (render täyttää data-off arvon) ---- */
+let ANIM='up';
+function ring(size,sw,pct,col,track){
+  const c=size/2,r=(size-sw)/2,C=2*Math.PI*r,p=Math.max(0,Math.min(1,pct||0)),off=C*(1-p);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${track}" stroke-width="${sw}"/><circle class="rv" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${ANIM&&p>0?C.toFixed(1):off.toFixed(1)}" data-off="${off.toFixed(1)}" style="${p>0?'':'opacity:0'}" transform="rotate(-90 ${c} ${c})"/></svg>`;
+}
+function streak(){const ds=new Set(S.log.map(x=>x.date));const d=new Date(todayStr()+'T12:00:00');if(!ds.has(todayStr()))d.setDate(d.getDate()-1);let n=0;while(ds.has(d.toLocaleDateString('sv-SE'))){n++;d.setDate(d.getDate()-1)}return n}
+function dockHtml(){
+  const d=UI.date,t=todayStr(),x=new Date(d+'T12:00:00'),dd=n=>{const y=new Date(t+'T12:00:00');y.setDate(y.getDate()+n);return y.toLocaleDateString('sv-SE')};
+  const rel=d===t?'Tänään':d===dd(-1)?'Eilen':d===dd(1)?'Huomenna':WD[x.getDay()]+' '+x.getDate()+'.'+(x.getMonth()+1)+'.';
+  return `${d===t?'':'<button class="totd" data-act="dtoday">Tänään</button>'}<div class="dbar"><button data-act="dprev" aria-label="Edellinen päivä">${ico('left')}</button><label class="dl"><b>${rel}</b><span>${fmtDate(d)}</span><input type="date" id="dpick" value="${d}" aria-label="Valitse päivä"></label><button data-act="dnext" aria-label="Seuraava päivä">${ico('right')}</button></div><button class="fab" data-act="addmeal" data-m="" aria-label="Kirjaa ruoka">${ico('plus')}</button>`;
+}
 
 /* ============ Näkymät ============ */
 function bar(label,val,goal,col,limit){
@@ -371,15 +467,20 @@ function viewDay(){
   const le=S.meta.lastExport,days=le?(Date.now()-le)/864e5:999;
   if(S.log.length&&days>7&&!(SY&&SY.last&&Date.now()-SY.last<7*864e5))h+=`<div class="banner">💾 Varmuuskopio on ${le?r0(days)+' pv vanha':'tekemättä'}. <a href="#asetukset" data-act="tab" data-t="asetukset">Vie varmuuskopio</a></div>`;
   if(memOnly)h+=`<div class="banner warn">Selain ei salli tallennusta – tiedot häviävät sivun sulkeuduttua.</div>`;
-  h+=`<div class="row sp"><button class="sm" data-act="dprev">‹</button><div style="text-align:center"><b>${fmtDate(d)}</b>${d===todayStr()?'<span class="tag">tänään</span>':`<br><a href="#" data-act="dtoday" class="mute">Siirry tähän päivään</a>`}</div><button class="sm" data-act="dnext">›</button></div>`;
-  h+=`<div class="card"><div class="row sp" style="align-items:baseline"><div><span class="big ${overK?'over':''}">${r0(t.kcal)}</span> <span class="mute">/ ${r0(g.kcal)} kcal</span></div><span class="mute">jäljellä ${r0(g.kcal-t.kcal)}</span></div>
-  <div class="bar" style="height:11px"><i style="width:${Math.min(100,t.kcal/g.kcal*100)}%;background:${overK?'var(--warn)':'var(--k)'}"></i></div>
-  ${bar('Proteiini',t.p,g.p,'var(--p)')}${bar('Rasva',t.f,g.f,'var(--f)')}${bar('Hiilihydraatit (netto)',t.c,g.c,'var(--c)',true)}${bar('Kuitu',t.fi,g.fi,'var(--fi)')}
-  <div class="mute">Energiajakauma: proteiini ${pc(t.p*4)} % · rasva ${pc(t.f*9)} % · hiilihydraatit ${pc(t.c*4)} %</div></div>`;
-  h+=`<div class="row sp"><h2 style="margin:6px 0">Ateriat</h2><button class="pri sm" data-act="addmeal" data-m="">+ Kirjaa</button></div>`;
+  const isT=d===todayStr(),hr=new Date().getHours(),greet=hr<5?'Hyvää yötä':hr<10?'Hyvää huomenta':hr<17?'Hyvää päivää':'Hyvää iltaa',sk=streak();
+  h+=`<div class="hd"><div><div class="mute">${isT?fmtDate(d):'Valittu päivä'}</div><h1>${isT?greet:fmtDate(d)}</h1></div>${sk>1?`<div class="streak" title="Peräkkäisiä päiviä, joina olet kirjannut">${ico('flame')}<b>${sk}</b> pv putki</div>`:''}</div>`;
+  const kp=g.kcal>0?t.kcal/g.kcal:0,left=g.kcal-t.kcal;
+  h+=`<div class="card hero${overK?' hover':''}"><div class="ringw" style="width:184px;height:184px">${ring(184,15,kp,'#fff','rgba(255,255,255,.2)')}<div class="rc"><span class="big" data-count="${r0(t.kcal)}">${r0(t.kcal)}</span><span class="u">/ ${r0(g.kcal)} kcal</span></div></div>
+  <div class="hnote">${left>=0?`<b>${r0(left)}</b> kcal jäljellä`:`<b>${r0(-left)}</b> kcal yli tavoitteen`}</div></div>`;
+  const MC=[['Proteiini',t.p,g.p,'var(--p)',0],['Rasva',t.f,g.f,'var(--f)',0],['Hiilihydr.',t.c,g.c,'var(--c)',1],['Kuitu',t.fi,g.fi,'var(--fi)',0]];
+  h+=`<div class="card macros"><div class="mg">${MC.map(([l,v,gg,col,lim])=>{const ov=lim&&gg>0&&v>gg*1.05;return `<div class="mc"><div class="ringw" style="width:70px;height:70px">${ring(70,7,gg>0?v/gg:0,ov?'var(--warn)':col,'var(--line)')}<div class="rc"><span class="mv${ov?' over':''}" data-count="${r0(v)}">${r0(v)}</span><span class="mu">g</span></div></div><div class="ml">${l}</div><div class="mute mt">/ ${r0(gg)} g</div></div>`}).join('')}</div>
+  ${kc>0?`<div class="ebar" title="Energiajakauma">${[[t.p*4,'var(--p)'],[t.f*9,'var(--f)'],[t.c*4,'var(--c)']].map(([x,c])=>`<i style="flex:${x};background:${c}"></i>`).join('')}</div>`:''}
+  <div class="mute" style="margin-top:6px;text-align:center">Energiajakauma: proteiini ${pc(t.p*4)} % · rasva ${pc(t.f*9)} % · hiilihydraatit (netto) ${pc(t.c*4)} %</div></div>`;
+  if(!items.length)h+=`<div class="card empty"><div class="eico">${ico('utensils')}</div><b>Päivä on vielä tyhjä</b><div class="mute">Kirjoita tai sanele, mitä söit, niin äppi laskee loput.</div><button class="pri" data-act="addmeal" data-m="" style="margin-top:10px">Aloita pikakirjauksella</button></div>`;
+  h+=`<h2 style="margin:18px 0 0">Ateriat</h2>`;
   for(const [mk,ml] of MEALS){
-    const its=items.filter(x=>mealOf(x)===mk),mt=its.reduce((a,x)=>addM(a,x.m),M0()),dg=dupGroups(its).length;
-    h+=`<div class="card meal"><div class="row sp"><div class="grow"><b>${ml}</b>${its.length?`<div class="mute">${r0(mt.kcal)} kcal · P ${r0(mt.p)} · R ${r0(mt.f)} · H ${r1(mt.c)}</div>`:''}</div>${dg?`<button class="sm" data-act="mergedup" data-m="${mk}">Yhdistä samat</button>`:''}<button class="sm" data-act="addmeal" data-m="${mk}" aria-label="Lisää ruoka: ${ml}">+</button></div>`;
+    const its=items.filter(x=>mealOf(x)===mk),mt=its.reduce((a,x)=>addM(a,x.m),M0()),dg=dupGroups(its).length,sh=t.kcal>0?mt.kcal/t.kcal*100:0;
+    h+=`<div class="card meal${its.length?'':' none'}"><div class="row sp"><div class="mi">${ico(MI[mk]||'utensils')}</div><div class="grow"><b>${ml}</b>${its.length?`<div class="mute">${r0(mt.kcal)} kcal · P ${r0(mt.p)} · R ${r0(mt.f)} · H ${r1(mt.c)}</div>`:'<div class="mute">Ei kirjauksia</div>'}</div>${dg?`<button class="sm" data-act="mergedup" data-m="${mk}">Yhdistä samat</button>`:''}<button class="sm plus" data-act="addmeal" data-m="${mk}" aria-label="Lisää ruoka: ${ml}">+</button></div>${its.length?`<div class="bar thin"><i style="width:${sh}%;background:var(--acc)"></i></div>`:''}`;
     for(const x of its){const tm=new Date(x.ts).toTimeString().slice(0,5);
       h+=`<div class="item row sp" data-act="logedit" data-id="${x.id}" style="cursor:pointer"><div class="grow"><div>${esc(x.name)}${x.est?'<span class="tag" style="background:transparent;color:var(--warn)">arvio</span>':''}</div><div class="mute">${tm} · ${r0(x.g)} g · ${r0(x.m.kcal)} kcal · P ${r0(x.m.p)} · R ${r0(x.m.f)} · H ${r1(x.m.c)}</div></div><button class="ghost" data-act="logdel" data-id="${x.id}" aria-label="Poista">✕</button></div>`}
     h+='</div>';
@@ -439,14 +540,26 @@ function updGoalPrev(){
 
 /* ============ Renderöinti ============ */
 function render(){
-  $('#nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${UI.tab===k?'on':''}" data-act="tab" data-t="${k}"><b>${i}</b>${l}</button>`).join('');
-  $('#app').innerHTML=({paiva:viewDay,kirjaa:viewLog,ruoat:viewFoods,seuranta:viewTrack,asetukset:viewSettings})[UI.tab]();
+  $('#nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${UI.tab===k?'on':''}" data-act="tab" data-t="${k}"${UI.tab===k?' aria-current="page"':''}><b>${ico(i)}</b>${l}</button>`).join('');
+  const an=ANIM,app=$('#app');
+  app.innerHTML=({paiva:viewDay,kirjaa:viewLog,ruoat:viewFoods,seuranta:viewTrack,asetukset:viewSettings})[UI.tab]();
+  document.body.classList.toggle('hasdb',UI.tab==='paiva');$('#dock').innerHTML=UI.tab==='paiva'?dockHtml():'';
+  app.className=an?'enter'+(an==='n'?' dn':an==='p'?' dp':''):'';
+  if(an){[...app.children].forEach((c,i)=>c.style.animationDelay=Math.min(i,9)*45+'ms');playAnim()}
+  ANIM=false;
   if(UI.tab==='asetukset')updGoalPrev();
 }
-function setTab(t){UI.tab=t;UI.q='';try{history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
+function playAnim(){
+  const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{document.querySelectorAll('.rv[data-off]').forEach(c=>c.style.strokeDashoffset=c.dataset.off)}));
+  if(rm)return;
+  document.querySelectorAll('[data-count]').forEach(el=>{const to=+el.dataset.count,t0=performance.now(),D=900;if(!to)return;
+    const f=n=>{const k=Math.min(1,(n-t0)/D),e=1-Math.pow(1-k,3);el.textContent=Math.round(to*e);if(k<1)requestAnimationFrame(f)};el.textContent='0';requestAnimationFrame(f)});
+}
+function setTab(t){ANIM='up';UI.tab=t;UI.q='';try{history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
 function openModal(h){$('#sheet').innerHTML=h;$('#modal').classList.add('on')}
 function closeModal(){try{scanStop()}catch(e){}$('#modal').classList.remove('on');ED=FE=LG=null}
-function toast(msg,fn){const t=$('#toast');toastFn=fn||null;t.innerHTML=esc(msg)+(fn?' · <a href="#" data-act="undo" style="color:#9fe">Kumoa</a>':'');t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',fn?5000:2200)}
+function toast(msg,fn){const t=$('#toast');toastFn=fn||null;t.innerHTML=esc(msg)+(fn?' · <a href="#" data-act="undo" style="color:#9fe">Kumoa</a>':'');t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),fn?5000:2200)}
 function confirmModal(text,fn,label='Poista'){pendingFn=fn;openModal(`<p>${esc(text)}</p><div class="row"><button class="grow" data-act="close">Peruuta</button><button class="grow pri" data-act="confirmyes">${label}</button></div>`)}
 
 /* ---- Kirjausikkuna ---- */
@@ -585,17 +698,22 @@ function restoreFrom(text){
 }
 
 /* ============ Tapahtumat ============ */
-function shiftDate(n){const d=new Date(UI.date+'T12:00:00');d.setDate(d.getDate()+n);UI.date=d.toLocaleDateString('sv-SE');render()}
+function shiftDate(n){const d=new Date(UI.date+'T12:00:00');d.setDate(d.getDate()+n);UI.date=d.toLocaleDateString('sv-SE');ANIM=n>0?'n':'p';render()}
+document.addEventListener('change',e=>{if(e.target.id==='dpick'&&e.target.value){ANIM='up';UI.date=e.target.value;render()}});
+/* pyyhkäisy sivuun vaihtaa päivää */
+{let sx=0,sy=0,st=0;
+document.addEventListener('touchstart',e=>{if(UI.tab!=='paiva'||$('#modal').classList.contains('on')||e.touches.length!==1){st=0;return}const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+document.addEventListener('touchend',e=>{if(!st)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,ok=Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2&&Date.now()-st<600;st=0;if(ok)shiftDate(dx>0?-1:1)},{passive:true})}
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,d=t.dataset;
   if(['undo','dtoday','tab'].includes(a)||t.tagName==='A')e.preventDefault();
   switch(a){
     case'tab':setTab(d.t);break;
     case'dprev':shiftDate(-1);break;case'dnext':shiftDate(1);break;
-    case'dtoday':UI.date=todayStr();render();break;
+    case'dtoday':ANIM=UI.date<todayStr()?'n':'p';UI.date=todayStr();render();break;
     case'close':closeModal();break;
     case'confirmyes':{const f=pendingFn;pendingFn=null;closeModal();f&&f();break}
-    case'undo':if(toastFn){toastFn();$('#toast').style.display='none'}break;
+    case'undo':if(toastFn){toastFn();$('#toast').classList.remove('on')}break;
     case'logdel':{const i=S.log.findIndex(x=>x.id===d.id);if(i<0)break;const [x]=S.log.splice(i,1);save();render();toast('Kirjaus poistettu',()=>{S.log.push(x);save();render()});break}
     case'logopen':logOpen(d.k,d.id);break;
     case'lgset':$('#lgg').value=d.g;lgPrev();break;
@@ -1230,13 +1348,18 @@ function calCard(nd,tot,g){
   <div class="leg"><span><i style="background:var(--okb);border:1px solid var(--okf)"></i>✓ tavoitteissa</span><span><i style="background:var(--pb);border:1px solid var(--pf)"></i>~ toinen täyttyi</span><span><i style="background:var(--mb);border:1px solid var(--mf)"></i>✕ kumpikaan</span><span><i style="background:var(--line)"></i>ei kirjauksia</span></div>
   <div class="mute tip">Napauta päivää nähdäksesi tiedot. ✓ = hiilihydraatit enintään tavoite ja energia enintään tavoite +5 %.</div></div>`;
 }
+function weekTiles(){
+  const ds=lastDays(7),by={};for(const x of S.log)if(ds.includes(x.date)){const o=by[x.date]||(by[x.date]={k:0,p:0});o.k+=x.m.kcal;o.p+=x.m.p}
+  const n=Object.keys(by).length,sum=(f)=>Object.values(by).reduce((a,o)=>a+o[f],0),sk=streak();
+  return `<h2 style="margin-top:6px">Viikko pähkinänkuoressa</h2><div class="tiles"><div class="tile acc"><div class="tv">${n} / 7</div><div class="tl">päivää kirjattu</div></div><div class="tile"><div class="tv">${sk}</div><div class="tl">pv putki</div></div><div class="tile"><div class="tv">${n?String(r0(sum('k')/n)):'–'}</div><div class="tl">kcal / päivä (keskiarvo)</div></div><div class="tile"><div class="tv">${n?r0(sum('p')/n)+' g':'–'}</div><div class="tl">proteiinia / päivä</div></div></div>`;
+}
 function viewTrack(){
   const R=UI.range===undefined?30:UI.range,today=todayStr();
   const wk={};for(const w of [...S.weights].sort((a,b)=>a.ts-b.ts))wk[w.date]=w.kg;
   const wDates=Object.keys(wk).sort();
   const days=R?lastDays(R):daysBetween(wDates[0]||today,today);
   const chips=[[7,'7 pv'],[30,'30 pv'],[90,'90 pv'],[0,'Kaikki']].map(([n,l])=>`<button class="sm ${R===n?'on':''}" data-act="range" data-n="${n}">${l}</button>`).join('');
-  let h=`<h1>Seuranta</h1><div class="chips">${chips}</div>`;
+  let h=`<h1>Seuranta</h1>${weekTiles()}<div class="chips">${chips}</div>`;
   const inR=wDates.filter(d=>days.includes(d)),recent=[...S.weights].sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).slice(0,6);
   h+=`<div class="card chart"><b>Paino</b><div class="g2" style="margin:8px 0"><div><label style="margin-top:0">Paino (kg)</label><input id="wkg" inputmode="decimal" placeholder="esim. 82,4"></div><div><label style="margin-top:0">Päivä</label><input id="wd" type="date" value="${today}"></div></div><button class="pri" style="width:100%" data-act="wsave">Tallenna paino</button>`;
   if(inR.length){const first=wk[inR[0]],last=wk[inR[inR.length-1]],df=last-first;

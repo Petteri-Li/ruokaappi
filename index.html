@@ -123,6 +123,32 @@ body.hasdb #toast{bottom:calc(var(--nav) + 84px + env(safe-area-inset-bottom))}
 #toast.on{opacity:1;visibility:visible;transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.25,1);transform:translate(-50%,0)}
 .banner{border-radius:16px}
 .item{transition:background-color .2s}
+/* ---- Näyttävämpi ilme (2.6) ---- */
+body{background:radial-gradient(130% 55% at 50% -8%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 62%) no-repeat,var(--bg);background-attachment:fixed}
+.hero{padding:28px 14px 14px;border-radius:28px;margin-top:6px;box-shadow:0 18px 40px -8px rgba(11,93,59,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+.hero::before{width:300px;height:300px;top:-110px;right:-80px}
+.hero .hr svg{overflow:visible;filter:drop-shadow(0 0 8px rgba(255,255,255,.35))}
+.hero .big{font-size:60px;font-weight:800;letter-spacing:-2.5px;text-shadow:0 2px 14px rgba(0,0,0,.18)}
+.hero .u{font-size:13px;opacity:.8;letter-spacing:.3px}
+.hnote{margin:12px 0 14px;font-size:14px}.hnote b{font-size:20px;font-weight:800}
+.hit{animation:hitp 2.4s ease-in-out infinite}
+@keyframes hitp{50%{box-shadow:0 18px 56px -4px rgba(120,255,180,.75),inset 0 1px 0 rgba(255,255,255,.25)}}
+.glass{position:relative;z-index:1;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:22px;padding:14px 6px 12px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);text-align:center}
+.hero .mv{font-size:17px;color:#fff}.hero .mv.over{color:#ffb4a8}
+.hero .ml{color:#fff;opacity:.95}.hero .mt{color:rgba(255,255,255,.7);font-size:11px}
+.hero .ebar{margin:14px 12px 0;height:7px}.hero .ebar i{border-radius:4px}
+.en{font-size:11.5px;color:rgba(255,255,255,.78);margin:7px 8px 0}
+.meal{position:relative;overflow:hidden}
+.meal::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--mc)}
+.meal .mi{background:linear-gradient(135deg,color-mix(in srgb,var(--mc) 70%,#fff),var(--mc));color:#fff;box-shadow:0 6px 14px -4px var(--mc)}
+.meal.none::before{display:none}.meal.none .mi{background:var(--line);color:var(--mute);box-shadow:none}
+.meal button.plus{color:var(--mc);border-color:color-mix(in srgb,var(--mc) 35%,var(--line))}
+.meal .item:active{background:color-mix(in srgb,var(--mc) 8%,transparent)}
+.dbar{box-shadow:0 12px 34px rgba(0,0,0,.22),0 0 0 1px var(--line)}
+.fab{background:var(--hero);box-shadow:0 10px 26px rgba(15,122,74,.5);animation:fabin .6s cubic-bezier(.3,1.5,.5,1) .3s both}
+@media(prefers-color-scheme:dark){.fab{color:#fff}}
+@keyframes fabin{from{transform:scale(0) rotate(-90deg)}}
+.tile.acc{box-shadow:0 12px 26px -8px rgba(11,93,59,.55)}
 </style>
 </head>
 <body>
@@ -215,7 +241,7 @@ F('Maito 1,5 %','maitoa kevytmaito',46,3.4,1.5,4.8,0,{d:1.03,u:200}),
 F('Kananmunan keltuainen','',320,16,27,0.5,0,{u:18}),
 F('Kananmunan valkuainen','',48,11,0.2,0.5,0,{u:33}),
 ].map((x,i)=>({id:'s'+i,...x}));
-const APP_VERSION='2.5.0 (14.12.2026)';
+const APP_VERSION='2.6.0 (14.12.2026)';
 const MEALS=[['aamiainen','Aamiainen'],['lounas','Lounas'],['paivallinen','Päivällinen'],['iltapala','Iltapala'],['snack','Snäkit']];
 const mealLabel=k=>(MEALS.find(m=>m[0]===k)||[0,'Snäkit'])[1];
 // aikavälit [alku, loppu): loppu ei kuulu aterialle; väli voi ylittää keskiyön
@@ -439,12 +465,14 @@ coffee:'<path d="M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4
 flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
 left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>'};
 const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]||''}</svg>`;
+const MCOL={aamiainen:'#f59e0b',lounas:'#10b981',paivallinen:'#6366f1',iltapala:'#a855f7',snack:'#ec4899'};
 const MI={aamiainen:'sun',lounas:'utensils',paivallinen:'plate',iltapala:'moon',snack:'coffee'};
 /* ---- Rengas: animoituu kun ANIM on päällä (render täyttää data-off arvon) ---- */
 let ANIM='up';
-function ring(size,sw,pct,col,track){
+function ring(size,sw,pct,col,track,fancy){
   const c=size/2,r=(size-sw)/2,C=2*Math.PI*r,p=Math.max(0,Math.min(1,pct||0)),off=C*(1-p);
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${track}" stroke-width="${sw}"/><circle class="rv" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${ANIM&&p>0?C.toFixed(1):off.toFixed(1)}" data-off="${off.toFixed(1)}" style="${p>0?'':'opacity:0'}" transform="rotate(-90 ${c} ${c})"/></svg>`;
+  const ex=fancy?`<defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9ffe9"/><stop offset="1" stop-color="#ffffff"/></linearGradient><linearGradient id="hgw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe0d8"/><stop offset="1" stop-color="#ff9d8a"/></linearGradient></defs><circle cx="${c}" cy="${c}" r="${r-sw/2-9}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="5" stroke-dasharray="1.4 ${(2*Math.PI*(r-sw/2-9)/60-1.4).toFixed(2)}"/>`:'';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${ex}<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${track}" stroke-width="${sw}"/><circle class="rv" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${ANIM&&p>0?C.toFixed(1):off.toFixed(1)}" data-off="${off.toFixed(1)}" style="${p>0?'':'opacity:0'}" transform="rotate(-90 ${c} ${c})"/></svg>`;
 }
 function streak(){const ds=new Set(S.log.map(x=>x.date));const d=new Date(todayStr()+'T12:00:00');if(!ds.has(todayStr()))d.setDate(d.getDate()-1);let n=0;while(ds.has(d.toLocaleDateString('sv-SE'))){n++;d.setDate(d.getDate()-1)}return n}
 function dockHtml(){
@@ -467,20 +495,17 @@ function viewDay(){
   const le=S.meta.lastExport,days=le?(Date.now()-le)/864e5:999;
   if(S.log.length&&days>7&&!(SY&&SY.last&&Date.now()-SY.last<7*864e5))h+=`<div class="banner">💾 Varmuuskopio on ${le?r0(days)+' pv vanha':'tekemättä'}. <a href="#asetukset" data-act="tab" data-t="asetukset">Vie varmuuskopio</a></div>`;
   if(memOnly)h+=`<div class="banner warn">Selain ei salli tallennusta – tiedot häviävät sivun sulkeuduttua.</div>`;
-  const isT=d===todayStr(),hr=new Date().getHours(),greet=hr<5?'Hyvää yötä':hr<10?'Hyvää huomenta':hr<17?'Hyvää päivää':'Hyvää iltaa',sk=streak();
-  h+=`<div class="hd"><div><div class="mute">${isT?fmtDate(d):'Valittu päivä'}</div><h1>${isT?greet:fmtDate(d)}</h1></div>${sk>1?`<div class="streak" title="Peräkkäisiä päiviä, joina olet kirjannut">${ico('flame')}<b>${sk}</b> pv putki</div>`:''}</div>`;
-  const kp=g.kcal>0?t.kcal/g.kcal:0,left=g.kcal-t.kcal;
-  h+=`<div class="card hero${overK?' hover':''}"><div class="ringw" style="width:184px;height:184px">${ring(184,15,kp,'#fff','rgba(255,255,255,.2)')}<div class="rc"><span class="big" data-count="${r0(t.kcal)}">${r0(t.kcal)}</span><span class="u">/ ${r0(g.kcal)} kcal</span></div></div>
-  <div class="hnote">${left>=0?`<b>${r0(left)}</b> kcal jäljellä`:`<b>${r0(-left)}</b> kcal yli tavoitteen`}</div></div>`;
-  const MC=[['Proteiini',t.p,g.p,'var(--p)',0],['Rasva',t.f,g.f,'var(--f)',0],['Hiilihydr.',t.c,g.c,'var(--c)',1],['Kuitu',t.fi,g.fi,'var(--fi)',0]];
-  h+=`<div class="card macros"><div class="mg">${MC.map(([l,v,gg,col,lim])=>{const ov=lim&&gg>0&&v>gg*1.05;return `<div class="mc"><div class="ringw" style="width:70px;height:70px">${ring(70,7,gg>0?v/gg:0,ov?'var(--warn)':col,'var(--line)')}<div class="rc"><span class="mv${ov?' over':''}" data-count="${r0(v)}">${r0(v)}</span><span class="mu">g</span></div></div><div class="ml">${l}</div><div class="mute mt">/ ${r0(gg)} g</div></div>`}).join('')}</div>
-  ${kc>0?`<div class="ebar" title="Energiajakauma">${[[t.p*4,'var(--p)'],[t.f*9,'var(--f)'],[t.c*4,'var(--c)']].map(([x,c])=>`<i style="flex:${x};background:${c}"></i>`).join('')}</div>`:''}
-  <div class="mute" style="margin-top:6px;text-align:center">Energiajakauma: proteiini ${pc(t.p*4)} % · rasva ${pc(t.f*9)} % · hiilihydraatit (netto) ${pc(t.c*4)} %</div></div>`;
+  const kp=g.kcal>0?t.kcal/g.kcal:0,left=g.kcal-t.kcal,hit=kp>=.97&&kp<=1.05;
+  const MC=[['Proteiini',t.p,g.p,'#8ab8ff',0],['Rasva',t.f,g.f,'#ffc069',0],['Hiilihydr.',t.c,g.c,'#dcaaff',1],['Kuitu',t.fi,g.fi,'#5eead4',0]];
+  h+=`<div class="card hero${overK?' hover':''}${hit?' hit':''}"><div class="ringw hr" style="width:210px;height:210px">${ring(210,16,kp,overK?'url(#hgw)':'url(#hg)','rgba(255,255,255,.16)',1)}<div class="rc"><span class="big" data-count="${r0(t.kcal)}">${r0(t.kcal)}</span><span class="u">/ ${r0(g.kcal)} kcal</span></div></div>
+  <div class="hnote">${left>=0?`<b>${r0(left)}</b> kcal jäljellä`:`<b>${r0(-left)}</b> kcal yli tavoitteen`}</div>
+  <div class="glass"><div class="mg">${MC.map(([l,v,gg,col,lim])=>{const ov=lim&&gg>0&&v>gg*1.05;return `<div class="mc"><div class="ringw" style="width:62px;height:62px">${ring(62,7,gg>0?v/gg:0,ov?'#ffb4a8':col,'rgba(255,255,255,.18)')}<div class="rc"><span class="mv${ov?' over':''}" data-count="${r0(v)}">${r0(v)}</span></div></div><div class="ml">${l}</div><div class="mt">/ ${r0(gg)} g</div></div>`}).join('')}</div>
+  ${kc>0?`<div class="ebar" title="Energiajakauma">${[[t.p*4,'#8ab8ff'],[t.f*9,'#ffc069'],[t.c*4,'#dcaaff']].map(([x,c])=>`<i style="flex:${x};background:${c}"></i>`).join('')}</div><div class="en">proteiini ${pc(t.p*4)} % · rasva ${pc(t.f*9)} % · hiilihydraatit (netto) ${pc(t.c*4)} %</div>`:''}</div></div>`;
   if(!items.length)h+=`<div class="card empty"><div class="eico">${ico('utensils')}</div><b>Päivä on vielä tyhjä</b><div class="mute">Kirjoita tai sanele, mitä söit, niin äppi laskee loput.</div><button class="pri" data-act="addmeal" data-m="" style="margin-top:10px">Aloita pikakirjauksella</button></div>`;
   h+=`<h2 style="margin:18px 0 0">Ateriat</h2>`;
   for(const [mk,ml] of MEALS){
     const its=items.filter(x=>mealOf(x)===mk),mt=its.reduce((a,x)=>addM(a,x.m),M0()),dg=dupGroups(its).length,sh=t.kcal>0?mt.kcal/t.kcal*100:0;
-    h+=`<div class="card meal${its.length?'':' none'}"><div class="row sp"><div class="mi">${ico(MI[mk]||'utensils')}</div><div class="grow"><b>${ml}</b>${its.length?`<div class="mute">${r0(mt.kcal)} kcal · P ${r0(mt.p)} · R ${r0(mt.f)} · H ${r1(mt.c)}</div>`:'<div class="mute">Ei kirjauksia</div>'}</div>${dg?`<button class="sm" data-act="mergedup" data-m="${mk}">Yhdistä samat</button>`:''}<button class="sm plus" data-act="addmeal" data-m="${mk}" aria-label="Lisää ruoka: ${ml}">+</button></div>${its.length?`<div class="bar thin"><i style="width:${sh}%;background:var(--acc)"></i></div>`:''}`;
+    h+=`<div class="card meal${its.length?'':' none'}" style="--mc:${MCOL[mk]||'var(--acc)'}"><div class="row sp"><div class="mi">${ico(MI[mk]||'utensils')}</div><div class="grow"><b>${ml}</b>${its.length?`<div class="mute">${r0(mt.kcal)} kcal · P ${r0(mt.p)} · R ${r0(mt.f)} · H ${r1(mt.c)}</div>`:'<div class="mute">Ei kirjauksia</div>'}</div>${dg?`<button class="sm" data-act="mergedup" data-m="${mk}">Yhdistä samat</button>`:''}<button class="sm plus" data-act="addmeal" data-m="${mk}" aria-label="Lisää ruoka: ${ml}">+</button></div>${its.length?`<div class="bar thin"><i style="width:${sh}%;background:var(--mc)"></i></div>`:''}`;
     for(const x of its){const tm=new Date(x.ts).toTimeString().slice(0,5);
       h+=`<div class="item row sp" data-act="logedit" data-id="${x.id}" style="cursor:pointer"><div class="grow"><div>${esc(x.name)}${x.est?'<span class="tag" style="background:transparent;color:var(--warn)">arvio</span>':''}</div><div class="mute">${tm} · ${r0(x.g)} g · ${r0(x.m.kcal)} kcal · P ${r0(x.m.p)} · R ${r0(x.m.f)} · H ${r1(x.m.c)}</div></div><button class="ghost" data-act="logdel" data-id="${x.id}" aria-label="Poista">✕</button></div>`}
     h+='</div>';

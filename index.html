@@ -147,7 +147,7 @@ F('Maito 1,5 %','maitoa kevytmaito',46,3.4,1.5,4.8,0,{d:1.03,u:200}),
 F('Kananmunan keltuainen','',320,16,27,0.5,0,{u:18}),
 F('Kananmunan valkuainen','',48,11,0.2,0.5,0,{u:33}),
 ].map((x,i)=>({id:'s'+i,...x}));
-const APP_VERSION='2.4 (13.12.2026)';
+const APP_VERSION='2.4.1 (14.12.2026)';
 const MEALS=[['aamiainen','Aamiainen'],['lounas','Lounas'],['paivallinen','Päivällinen'],['iltapala','Iltapala'],['snack','Snäkit']];
 const mealLabel=k=>(MEALS.find(m=>m[0]===k)||[0,'Snäkit'])[1];
 // aikavälit [alku, loppu): loppu ei kuulu aterialle; väli voi ylittää keskiyön
@@ -189,7 +189,7 @@ function migrateSeeds(){
   for(const f of SEED){
     const ex=S.foods.find(x=>x.id===f.id);
     if(!ex){if(!S.foods.some(x=>x.n===f.n))S.foods.push({...f,ut:Date.now()})}
-    else if(ex.src==='arvio'){for(const k of['u','d'])if(ex[k]===undefined&&f[k]!==undefined){ex[k]=f[k];ex.ut=Date.now()}}
+    else if(ex.src==='arvio'||ex.src==='fineli'){for(const k of['u','d'])if(ex[k]===undefined&&f[k]!==undefined){ex[k]=f[k];ex.ut=Date.now()}}
   }
   S.meta.seedV=2;
 }
